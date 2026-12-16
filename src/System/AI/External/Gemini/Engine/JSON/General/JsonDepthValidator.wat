@@ -1,0 +1,32 @@
+(module
+  ;; JSON structural depth validator for UTF-8 byte buffer offset [ptr, ptr+len)
+  (memory (export "memory") 1)
+
+  (func $is_balanced_braces (export "is_balanced_braces") (param $ptr i32) (param $len i32) (result i32)
+    (local $i i32)
+    (local $depth i32)
+    (local $ch i32)
+    (local.set $i (i32.const 0))
+    (local.set $depth (i32.const 0))
+    (block $break
+      (loop $loop
+        (br_if $break (i32.ge_s (local.get $i) (local.get $len)))
+        (local.set $ch (i32.load8_u (i32.add (local.get $ptr) (local.get $i))))
+        (if (i32.or (i32.eq (local.get $ch) (i32.const 123)) (i32.eq (local.get $ch) (i32.const 91)))
+          (then (local.set $depth (i32.add (local.get $depth) (i32.const 1))))
+        )
+        (if (i32.or (i32.eq (local.get $ch) (i32.const 125)) (i32.eq (local.get $ch) (i32.const 93)))
+          (then
+            (local.set $depth (i32.sub (local.get $depth) (i32.const 1)))
+            (if (i32.lt_s (local.get $depth) (i32.const 0))
+              (then (return (i32.const 0)))
+            )
+          )
+        )
+        (local.set $i (i32.add (local.get $i) (i32.const 1)))
+        (br $loop)
+      )
+    )
+    (i32.eq (local.get $depth) (i32.const 0))
+  )
+)

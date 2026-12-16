@@ -1,0 +1,68 @@
+name: Automate Game Build for cPanel
+
+# Trigger automated GitHub cloud compilation on push to production deployment branches
+on:
+  push:
+    branches:
+      - Stable
+      - stable-cpanel-deployment
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-job:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci || npm install
+
+      - name: Verify TypeScript Strict Check
+        run: npx tsc --noEmit
+
+      - name: Build Production Game Bundle
+        run: npm run build
+
+      - name: Verify Deterministic Build Layout
+        run: |
+          node -e "
+            const fs = require('fs');
+            const required = [
+              'dist/index.html',
+              'dist/Assets/JS/index.js',
+              'dist/Assets/JS/vendor.js',
+              'dist/Assets/JS/registry.js',
+              'dist/Assets/CSS/index.css',
+              'dist/Assets/CSS/style.css',
+              'dist/Assets/Images/Opossum_Ride_Illustration.png'
+            ];
+            for (const f of required) {
+              if (!fs.existsSync(f)) throw new Error('Missing predictable build output: ' + f);
+            }
+            for (const entry of fs.readdirSync('dist/Assets')) {
+              if (/\.(js|css|png|jpg|jpeg|webp|svg)$/i.test(entry)) {
+                throw new Error('Unexpected root bundle file in dist/Assets: ' + entry);
+              }
+            }
+            console.log('Deterministic dist/Assets layout verified.');
+          "
+
+      - name: Commit and Push Compiled Production Build
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Automated Build: Compile clean production game bundle for cPanel"
+          branch: ${{ github.ref_name }}
+          file_pattern: "dist/**"
+          skip_ci: true

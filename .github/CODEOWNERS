@@ -1,0 +1,8 @@
+# Protect predictable build, deployment, and sentinel configs from unintended overrides
+/vite.config.ts @FairiesDreamsFantasy
+/sync-build-assets.js @FairiesDreamsFantasy
+/package.json @FairiesDreamsFantasy
+/.cpanel.yml @FairiesDreamsFantasy
+/.github/CODEOWNERS @FairiesDreamsFantasy
+/.github/workflows/ @FairiesDreamsFantasy
+/scripts/server-sentinel.js @FairiesDreamsFantasy
