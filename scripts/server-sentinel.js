@@ -12,12 +12,16 @@ import path from 'path';
 import { execFileSync } from 'child_process';
 
 const ROOT_DIR = process.cwd();
-const REPO_URL = 'https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure.git';
+const REPO_URL = 'https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure_Beta-Edition.git';
 const SHADOW_ARCHIVES = new Set(['opossum-ride-adventure.zip']);
+const OFFICIAL_BETA_ARCHIVES = new Set([
+  'Beta_Edition_Of_Opossum_Ride_Adventure.zip',
+  'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip'
+]);
 
 console.log('⚡ [Sentinel] Running pre-flight dev server integrity check...');
 
-// 1. Purge rogue shadow archives (.zip) across root, public/, and dist/, plus stale dist/assets shadow dir
+// 1. Purge rogue shadow archives (.zip) across root, public/, and dist/, while preserving official Beta download bundles
 function degasShadowArchives(targetDir) {
   if (!fs.existsSync(targetDir)) return;
   try {
@@ -25,8 +29,13 @@ function degasShadowArchives(targetDir) {
     for (const entry of entries) {
       const fullPath = path.join(targetDir, entry.name);
       if (entry.isFile() && entry.name.endsWith('.zip')) {
-        fs.rmSync(fullPath, { force: true });
-        console.log(`🧹 [Sentinel] Degassed shadow archive: ${path.relative(ROOT_DIR, fullPath)}`);
+        if (OFFICIAL_BETA_ARCHIVES.has(entry.name)) {
+          continue;
+        }
+        if (SHADOW_ARCHIVES.has(entry.name.toLowerCase())) {
+          fs.rmSync(fullPath, { force: true });
+          console.log(`🧹 [Sentinel] Degassed shadow archive: ${path.relative(ROOT_DIR, fullPath)}`);
+        }
       }
     }
   } catch (err) {

@@ -12,3 +12,5 @@ export const ARENAS_ROOM_CONFIG = {
     border: "#fbbf24" // gold border
   }
 };
+
+export * from "./ArenaSoundTester";

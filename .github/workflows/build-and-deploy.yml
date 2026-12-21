@@ -1,9 +1,11 @@
-name: Automate Game Build for cPanel
+name: Automate Beta Edition Build & Download Bundles for cPanel
 
-# Trigger automated GitHub cloud compilation on push to production deployment branches
+# Trigger automated GitHub cloud compilation on push to Beta Edition deployment branches
 on:
   push:
     branches:
+      - main
+      - Beta
       - Stable
       - stable-cpanel-deployment
   workflow_dispatch:
@@ -32,10 +34,10 @@ jobs:
       - name: Verify TypeScript Strict Check
         run: npx tsc --noEmit
 
-      - name: Build Production Game Bundle
-        run: npm run build
+      - name: Build Production Beta Bundle & Downloadable ZIP Archives
+        run: npm run build:bundles
 
-      - name: Verify Deterministic Build Layout
+      - name: Verify Deterministic Build Layout & Download Bundles
         run: |
           node -e "
             const fs = require('fs');
@@ -46,7 +48,9 @@ jobs:
               'dist/Assets/JS/registry.js',
               'dist/Assets/CSS/index.css',
               'dist/Assets/CSS/style.css',
-              'dist/Assets/Images/Opossum_Ride_Illustration.png'
+              'dist/Assets/Images/Opossum_Ride_Illustration.png',
+              'dist/Beta_Edition_Of_Opossum_Ride_Adventure.zip',
+              'dist/Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip'
             ];
             for (const f of required) {
               if (!fs.existsSync(f)) throw new Error('Missing predictable build output: ' + f);
@@ -56,13 +60,13 @@ jobs:
                 throw new Error('Unexpected root bundle file in dist/Assets: ' + entry);
               }
             }
-            console.log('Deterministic dist/Assets layout verified.');
+            console.log('Deterministic Beta dist/Assets layout and download bundles verified.');
           "
 
-      - name: Commit and Push Compiled Production Build
+      - name: Commit and Push Compiled Beta Production Build & ZIP Bundles
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
-          commit_message: "Automated Build: Compile clean production game bundle for cPanel"
+          commit_message: "Automated Beta Build: Compile Beta/ bundle and ad-free ZIP downloads"
           branch: ${{ github.ref_name }}
           file_pattern: "dist/**"
           skip_ci: true

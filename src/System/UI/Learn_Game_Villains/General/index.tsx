@@ -12,3 +12,5 @@ export const VILLAINS_ROOM_CONFIG = {
     border: "#ef4444" // red border
   }
 };
+
+export * from "./VillainSoundTester";

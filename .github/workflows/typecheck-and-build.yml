@@ -4,11 +4,13 @@ on:
   push:
     branches:
       - main
+      - Beta
       - Stable
       - development
   pull_request:
     branches:
       - main
+      - Beta
       - Stable
       - development
 
@@ -32,10 +34,10 @@ jobs:
       - name: 🛡️ Strict TypeScript Type-Check
         run: npx tsc --noEmit
 
-      - name: ⚡ Vite Production Build Verification
-        run: npm run build
+      - name: ⚡ Vite Production & Ad-Free Bundle Verification
+        run: npm run build:bundles
 
-      - name: 🔒 Verify Deterministic Build Layout
+      - name: 🔒 Verify Deterministic Build Layout & Beta Download Bundles
         run: |
           node -e "
             const fs = require('fs');
@@ -46,7 +48,9 @@ jobs:
               'dist/Assets/JS/registry.js',
               'dist/Assets/CSS/index.css',
               'dist/Assets/CSS/style.css',
-              'dist/Assets/Images/Opossum_Ride_Illustration.png'
+              'dist/Assets/Images/Opossum_Ride_Illustration.png',
+              'dist/Beta_Edition_Of_Opossum_Ride_Adventure.zip',
+              'dist/Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip'
             ];
             for (const f of required) {
               if (!fs.existsSync(f)) throw new Error('Missing predictable build output: ' + f);
@@ -56,5 +60,5 @@ jobs:
                 throw new Error('Unexpected root bundle file in dist/Assets: ' + entry);
               }
             }
-            console.log('Deterministic dist/Assets layout verified.');
+            console.log('Deterministic dist/Assets layout and Beta download bundles verified.');
           "

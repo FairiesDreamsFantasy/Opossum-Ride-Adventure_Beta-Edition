@@ -16,8 +16,8 @@ export interface KeyboardCommandCategory {
 
 export const KEYBOARD_MODAL_METADATA = {
   title: "Keyboard Shortcuts & Controls",
-  subtitle: "Cedella & Arden Denis Layout Specifications (v0.1.1)",
-  version: "0.1.1"
+  subtitle: "Cedella & Arden Denis Layout Specifications (v0.1.2 Beta)",
+  version: "0.1.2 Beta"
 };
 
 export const CEDELLA_COMMANDS_DATA: KeyboardCommandCategory[] = [

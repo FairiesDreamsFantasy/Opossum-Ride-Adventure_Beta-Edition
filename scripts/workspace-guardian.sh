@@ -4,7 +4,7 @@
 # Protection Standard: 75,000,000,000% Ultra-Broad Protection Standard
 # Logic: Automated restoration of Git Engine following platform-level environment resets.
 
-REPO_URL="https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure.git"
+REPO_URL="https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure_Beta-Edition.git"
 USER_NAME="Fairies Dreams Fantasy"
 USER_EMAIL="info@fairiesdreamsfantasy.com"
 TARGET_BRANCH="main"

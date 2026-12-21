@@ -6,18 +6,38 @@
 import React, { useEffect, useState, useRef } from "react";
 import { playProceduralSound } from "../../../Sound/TTS";
 
+declare const __OPOSSUM_AD_FREE_BUILD__: boolean;
+
 interface InterstitialAdProps {
   onAdComplete: () => void;
 }
 
-export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) => {
+const AdFreeInterstitialPassThrough: React.FC<InterstitialAdProps> = ({ onAdComplete }) => {
+  useEffect(() => {
+    onAdComplete();
+  }, [onAdComplete]);
+
+  return null;
+};
+
+const LiveInterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) => {
   const [timeLeft, setTimeLeft] = useState(120);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
   const scriptInjectedRef = useRef(false);
 
+  const isOfflineRuntime =
+    typeof window !== "undefined" &&
+    (window.location.protocol === "file:" ||
+      (typeof window.navigator !== "undefined" && window.navigator.onLine === false));
+
   const canSkip = secondsElapsed >= 30;
 
   useEffect(() => {
+    if (isOfflineRuntime) {
+      onAdComplete();
+      return;
+    }
+
     const interval = setInterval(() => {
       setSecondsElapsed((prev) => {
         const next = prev + 1;
@@ -56,7 +76,7 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) 
     return () => {
       clearInterval(interval);
     };
-  }, []);
+  }, [isOfflineRuntime, onAdComplete]);
 
   const handleSkip = () => {
     if (canSkip) {
@@ -141,4 +161,11 @@ export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) 
       </div>
     </div>
   );
+};
+
+export const InterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) => {
+  if (__OPOSSUM_AD_FREE_BUILD__) {
+    return <AdFreeInterstitialPassThrough onAdComplete={onAdComplete} />;
+  }
+  return <LiveInterstitialAd onAdComplete={onAdComplete} />;
 };

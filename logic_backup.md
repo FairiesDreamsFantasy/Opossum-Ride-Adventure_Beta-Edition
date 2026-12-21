@@ -3,9 +3,9 @@
 **Game Title:** Opossum Ride Adventure  
 **License:** GNU General Public License v3 (GPL v3) & Creative Commons Attribution-ShareAlike 4.0 (CC-BY-SA-4.0)  
 **Authorship & Sovereignty:** Fairies Dreams & Fantasy  
-**Version:** 0.1.0.8  
+**Version:** 0.1.2 Beta  
 **Branch Targets:** WorkspaceSync / Stable / Staging / System-Characters-Opossums-Protection-Shield / System-Sound-SFX-Opossum-Chatter-Shield / System-AI-InGame-Stabilization-Shield  
-**Milestone Release:** v0.1.0.8 - Modular Physical Acoustics Subsystem & Polyglot Computer-Science Stabilization
+**Milestone Release:** v0.1.2 Beta - Learn Game Arenas Authentic Acoustics & Beta Edition Milestone
 
 ---
 
@@ -629,3 +629,53 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - **Lore & Status**: **Christianity (Exclusively)**; materialistic, greedy capitalist and tax protester; `$20,999,894.82` estimated debt after firing for causing chaos at a taxation office; blew up an ice cream factory in revenge and stayed fugitive for years; currently **serving prison time** (`foundIn: "Prison (not yet implemented, planned for future release)"`).
   - **Modules & Polyglot Kernels**: Standardized `Description/`, `Dimensions/`, `Animations/{2-D,3-D,Geometry,Movements,Pixelations,Polygons,Color_Palette/{Pattern_Palette,Texture_Palette}}/`, `Sound/Synthesizer/`, `General/`, `README.md`, `LICENSE.md`, plus `C/`, `C_Plus_Plus/`, `C_Sharp/`, `Python/`, `Rust/`, and `Web_Assembly/` kernels.
 - **READMEs & `AGENTS.md` Integrity**: Updated `Characters/README.md`, `Characters/Deer/README.md`, and `Characters/Deer/Moose/README.md`, generated 24 new `AGENTS.md` shields, and repaired 305 moved `Module / Path` headers (`5,401 / 5,401` `src/` dirs covered; `5,406` total `AGENTS.md` shields; `0` shadow stems).
+
+---
+
+## 37. Learn Game Arenas Authentic Acoustic Previews Engine (`v0.1.0.8`)
+- **Elimination of Fallbacks**: Eliminated generic `playProceduralSound("chatter")` and `playProceduralSound("tick")` fallbacks when testing arena sound in the 25 arena cards across `Gardens`, `Caves`, `Temples`, `Crop_Fields`, and `Wilderness`.
+- **Acoustic Synthesis (`src/System/UI/Learn_Game_Arenas/General/ArenaSoundTester.ts`)**:
+  - Implemented `ARENA_ACOUSTIC_PROFILES` with exact physical surface footstep profiles (slate 1650 Hz, basalt 1700 Hz, granite 1750 Hz, marble 1900 Hz, ceramic 2400 Hz, gravel 1800 Hz, mulch 450 Hz, soil 1200 Hz, timber 350 Hz, snow 300 Hz, quartz sand 500 Hz, bluestem grass 400 Hz).
+  - Ambient noise generator (`createProceduralAtmosphericBed`) producing filtered procedural noise beds for caverns, crop winds, alpine gales, and resonant dunes.
+  - Special architectural resonators: pentatonic wind chimes, crystal cave water drips, conservatory humidity droplets, and 432 Hz brass singing bowl harmonic partials.
+- **UI Telemetry & Cleanup**:
+  - `activeSoundId` state with animated active preview feedback and acoustic summary badges on all 25 arena cards.
+  - Full cancellation on unmount and click-to-stop to avoid audio context leaks.
+
+---
+
+## 38. Version 0.1.2 Beta Milestone Synchronization
+- **Version Baseline**: Officially advanced project versioning to **`0.1.2 Beta`** (`0.1.2-beta` in `package.json`).
+- **Synchronized Manifests**:
+  - `VERSION.txt` and `public/VERSION.txt`: Updated to `0.1.2 Beta`.
+  - `src/System/Registry/Version/index.tsx`: Updated to `current: "0.1.2 Beta"` and `stage: "Beta Edition"`.
+  - `src/System/Registry/App.tsx`: Synchronized to `0.1.2 Beta`.
+  - `src/System/Registry/C_Sharp/index.ts`: Stamped with `Opossum-System-Registry-v0.1.2-Beta`.
+  - `src/System/UI/Modal/Keyboard_Commands/General/index.tsx`: Updated metadata to `0.1.2 Beta`.
+  - `src/System/UI/Play_Area/Index/General/index.tsx`, `src/Index/General/index.tsx`, `src/Index/index.tsx`, and `src/Game_Config.php`: Updated to `0.1.2 Beta`.
+  - `sync-build-assets.js`: Slugified version query parameter (`v=0.1.2-Beta-<timestamp>`) for URL safety.
+
+---
+
+## 39. Learn Game Villains Bio-Acoustic Previews Engine (`v0.1.2 Beta`)
+- **Elimination of Fallbacks**: Eliminated generic `playProceduralSound("chatter")` and `playProceduralSound("tick")` fallbacks when testing villain sound in the 14 villain cards across `Moose`, `Monkeys`, `Feral_Pigs`, `Poachers`, and `Shadow_Phantoms`.
+- **Bio-Acoustic Synthesis (`src/System/UI/Learn_Game_Villains/General/VillainSoundTester.ts`)**:
+  - Implemented `VILLAIN_ACOUSTIC_PROFILES` with authentic synthesis for all 14 villains:
+    - Balthazar Gold Moose (85 Hz bull bellow, trample charge impact, cloven hoofstep).
+    - Joseph Sentinel Moose (deep snort, woodland cloven hoof clicks).
+    - Charcoal Charging Moose (night raid charge shockwave, distant call).
+    - Tristan Platinum Moose (128 Hz yearling bellow, polished 240 Hz gold hoofstep via `tristanSoundSynthesizer`).
+    - Screeching Canopy Monkey (FM canopy screech 1450 Hz -> 880 Hz, branch spring rebound).
+    - Moose-Riding Commander Monkey (tactical pant-hoot command alarm, mounted hoof clatter).
+    - Banana-Bomb Specialist (3200 Hz highpass sizzling fuse, comical pop, cackle).
+    - Pickpocket Imp (high-frequency staccato sneak chatter, inquisitive coo).
+    - Rooting Razorback (88 Hz guttural boar grunt, rooting snuffle).
+    - Mud-Wallowing Sounder (pack charge, alert chuff, cloven trot gait).
+    - Shadow Net Poacher (aerodynamic drop-net rope whoosh 680 Hz -> 180 Hz, steel cage clasp snap).
+    - Trapwire Engineer (2100 Hz high-tension steel cable ping, tension ratchet click).
+    - Subterranean Phantom (4.5 Hz ring-modulated spectral drone, quartz cavern reverberation).
+    - Abyssal Echo Wraith (55 Hz sub-bass void hum, cold glacial wind gale).
+- **UI Telemetry & Directory Protection**:
+  - Dynamic `activeSoundId` tracking with animated active playback status and acoustic summary badges on all 14 villain cards.
+  - Complete leak-free lifecycle cancellation on unmount and click-to-stop.
+  - Fortified 7 subdirectories with local `AGENTS.md` protection mandates.

@@ -14,7 +14,7 @@ export type { RootLifecycleConfig };
 
 export const RootIndexHelper = {
   id: "root_index_helper",
-  version: "0.1.1",
+  version: "0.1.2 Beta",
   General: RootGeneralHelper
 };
 

@@ -14,6 +14,8 @@ import opossumRideIllustration from "../../../assets/images/Opossum_Ride_Illustr
 import { SystemRegistry } from "../../Registry";
 import { VersionRegistry } from "../../Registry/Version";
 
+declare const __OPOSSUM_AD_FREE_BUILD__: boolean | undefined;
+
 interface LandingPageProps {
   onStartGame: () => void;
   onLearnGameSounds?: () => void;
@@ -180,6 +182,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
   }, []);
 
   const { LandingPage: registry } = SystemRegistry;
+  const isOfflineOrAdFreeBuild =
+    (typeof __OPOSSUM_AD_FREE_BUILD__ !== "undefined" && __OPOSSUM_AD_FREE_BUILD__ === true) ||
+    (typeof window !== "undefined" && window.location.protocol === "file:");
+
+  const resolveArchiveHref = (relativeUrl: string, fileName: string) => {
+    if (isOfflineOrAdFreeBuild) {
+      return `${registry.archiveRegistry.hostedBetaBaseUrl}/${fileName}`;
+    }
+    return relativeUrl;
+  };
 
   const handleStart = () => {
     playProceduralSound("chatter");
@@ -386,6 +398,104 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
 
 
         </div>
+
+        {/* BETA EDITION DOWNLOADS & ARCHIVE REGISTRY */}
+        <section
+          id="Beta_Download_Registry_Section"
+          aria-labelledby="Beta_Download_Registry_Heading"
+          className="mt-6 border border-green-800/80 bg-zinc-950/70 rounded-lg p-5 md:p-6 shadow-[0_0_24px_rgba(34,197,94,0.12)]"
+        >
+          <p className="text-[11px] font-mono tracking-widest uppercase text-green-500 text-center mb-1">
+            {registry.archiveRegistry.header}
+          </p>
+          <h2
+            id="Beta_Download_Registry_Heading"
+            className="text-lg md:text-xl font-extrabold uppercase tracking-wide text-green-200 text-center mb-2"
+          >
+            {registry.archiveRegistry.title}
+          </h2>
+          <p className="text-xs md:text-sm text-green-400 text-center max-w-2xl mx-auto mb-5 leading-relaxed">
+            {registry.archiveRegistry.description}
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div className="border border-green-700/80 bg-black/80 rounded-md p-4 flex flex-col justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-green-300 mb-1">
+                  {registry.archiveRegistry.readyToPlay.label}
+                </h3>
+                <p className="text-[11px] font-mono text-amber-300 mb-2 break-all">
+                  {registry.archiveRegistry.readyToPlay.fileName}
+                </p>
+                <p className="text-xs text-green-400/90 leading-relaxed">
+                  {registry.archiveRegistry.readyToPlay.note}
+                </p>
+              </div>
+              <a
+                id="Download_Ready_To_Play_Bundle_Link"
+                href={resolveArchiveHref(
+                  registry.archiveRegistry.readyToPlay.url,
+                  registry.archiveRegistry.readyToPlay.fileName
+                )}
+                download={registry.archiveRegistry.readyToPlay.fileName}
+                onClick={() => playProceduralSound("tick")}
+                className="cursor-pointer bg-green-600 hover:bg-green-500 text-black font-bold uppercase tracking-wider px-4 py-2.5 rounded text-xs text-center transition-colors min-h-[44px] flex items-center justify-center"
+              >
+                Download Ready-To-Play Bundle
+              </a>
+            </div>
+
+            <div className="border border-emerald-700/80 bg-black/80 rounded-md p-4 flex flex-col justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-emerald-300 mb-1">
+                  {registry.archiveRegistry.adFreeSource.label}
+                </h3>
+                <p className="text-[11px] font-mono text-amber-300 mb-2 break-all">
+                  {registry.archiveRegistry.adFreeSource.fileName}
+                </p>
+                <p className="text-xs text-green-400/90 leading-relaxed">
+                  {registry.archiveRegistry.adFreeSource.note}
+                </p>
+              </div>
+              <a
+                id="Download_Ad_Free_Source_Link"
+                href={resolveArchiveHref(
+                  registry.archiveRegistry.adFreeSource.url,
+                  registry.archiveRegistry.adFreeSource.fileName
+                )}
+                download={registry.archiveRegistry.adFreeSource.fileName}
+                onClick={() => playProceduralSound("tick")}
+                className="cursor-pointer bg-emerald-950 hover:bg-emerald-900 border border-emerald-400 text-emerald-200 hover:text-white font-bold uppercase tracking-wider px-4 py-2.5 rounded text-xs text-center transition-colors min-h-[44px] flex items-center justify-center"
+              >
+                Download Ad-Free Source ZIP
+              </a>
+            </div>
+
+            <div className="border border-zinc-700 bg-black/80 rounded-md p-4 flex flex-col justify-between gap-3">
+              <div>
+                <h3 className="text-sm font-bold uppercase tracking-wide text-zinc-200 mb-1">
+                  {registry.archiveRegistry.githubRepo.label}
+                </h3>
+                <p className="text-[11px] font-mono text-green-500 mb-2 break-all">
+                  FairiesDreamsFantasy/Opossum-Ride-Adventure_Beta-Edition
+                </p>
+                <p className="text-xs text-green-400/90 leading-relaxed">
+                  {registry.archiveRegistry.githubRepo.note}
+                </p>
+              </div>
+              <a
+                id="Beta_GitHub_Repo_Link"
+                href={registry.archiveRegistry.githubRepo.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={() => playProceduralSound("tick")}
+                className="cursor-pointer bg-zinc-900 hover:bg-zinc-800 border border-green-600 text-green-300 hover:text-white font-bold uppercase tracking-wider px-4 py-2.5 rounded text-xs text-center transition-colors min-h-[44px] flex items-center justify-center"
+              >
+                Open Beta Repo on GitHub
+              </a>
+            </div>
+          </div>
+        </section>
       </main>
 
       {/* Keyboard Commands Modal */}

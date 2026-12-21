@@ -1,6 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 
+const OFFICIAL_BETA_ARCHIVES = new Set([
+  'Beta_Edition_Of_Opossum_Ride_Adventure.zip',
+  'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip'
+]);
+const LEGACY_SHADOW_ARCHIVES = new Set(['opossum-ride-adventure.zip']);
+
 function copyFile(src, dest) {
   if (fs.existsSync(src)) {
     fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -19,7 +25,7 @@ function copyDirectory(srcDir, destDir) {
     if (entry.isDirectory()) {
       copyDirectory(srcPath, destPath);
     } else {
-      if (entry.name.endsWith('.zip')) {
+      if (entry.name.endsWith('.zip') && !OFFICIAL_BETA_ARCHIVES.has(entry.name)) {
         continue;
       }
       // Prevent overwriting fresh Vite builds with legacy stub files
@@ -39,16 +45,20 @@ function copyDirectory(srcDir, destDir) {
 }
 
 if (fs.existsSync('dist')) {
-  // 1. Clean redundant nested folder inside dist if present
+  // 1. Clean redundant nested folders inside dist if present
   if (fs.existsSync('dist/Opossum_Ride_Adventure')) {
     fs.rmSync('dist/Opossum_Ride_Adventure', { recursive: true, force: true });
     console.log('Removed bloated nested dist/Opossum_Ride_Adventure directory');
   }
+  if (fs.existsSync('dist/Beta_Edition_of_Opossum_Ride_Adventure')) {
+    fs.rmSync('dist/Beta_Edition_of_Opossum_Ride_Adventure', { recursive: true, force: true });
+    console.log('Removed non-standard nested dist/Beta_Edition_of_Opossum_Ride_Adventure directory');
+  }
 
-  // 2. Remove any legacy zip archives from dist to prevent server thrashing
+  // 2. Remove any legacy shadow zip archives from dist while preserving official Beta download bundles
   const distEntries = fs.readdirSync('dist');
   for (const f of distEntries) {
-    if (f.endsWith('.zip')) {
+    if (f.endsWith('.zip') && LEGACY_SHADOW_ARCHIVES.has(f.toLowerCase())) {
       fs.rmSync(path.join('dist', f), { force: true });
       console.log(`Removed legacy shadow zip archive: ${f}`);
     }
@@ -76,8 +86,8 @@ if (fs.existsSync('dist')) {
     let html = fs.readFileSync(indexPath, 'utf8');
 
     const buildTimestamp = Date.now();
-    const currentVersion = fs.existsSync('VERSION.txt') ? fs.readFileSync('VERSION.txt', 'utf8').trim() : '0.1.1';
-    const versionParam = `v=${currentVersion}-${buildTimestamp}`;
+    const currentVersion = fs.existsSync('VERSION.txt') ? fs.readFileSync('VERSION.txt', 'utf8').trim() : '0.1.2 Beta';
+    const versionParam = `v=${currentVersion.replace(/\s+/g, '-')}-${buildTimestamp}`;
     console.log(`Applying Cache Busting parameter: ${versionParam}`);
 
     html = html.replace(

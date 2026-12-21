@@ -11,6 +11,9 @@ const __dirname = path.dirname(__filename);
 export default defineConfig({
   base: "./",
   publicDir: "public",
+  define: {
+    __OPOSSUM_AD_FREE_BUILD__: JSON.stringify(process.env.VITE_AD_FREE === "true")
+  },
   plugins: [react(), tailwindcss()],
   resolve: {
     dedupe: ["react", "react-dom"]

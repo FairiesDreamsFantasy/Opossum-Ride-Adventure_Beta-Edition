@@ -1,12 +1,13 @@
 {
   "name": "react-example",
   "private": true,
-  "version": "0.1.0.8",
+  "version": "0.1.2-beta",
   "type": "module",
   "scripts": {
     "dev": "node scripts/server-sentinel.js && tsx server.ts",
     "start": "node server.ts",
     "build": "vite build && node sync-build-assets.js",
+    "build:bundles": "node scripts/build-beta-bundles.mjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

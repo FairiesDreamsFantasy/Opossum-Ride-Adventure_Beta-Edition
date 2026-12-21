@@ -430,3 +430,46 @@ To protect the standardization of the accessibility system, the following mandat
     *   Full standardized Moose character folder layout (`Description/`, `Description/Dimensions/`, `Animations/{2-D,3-D,Geometry,Movements,Pixelations,Polygons,Color_Palette/{Pattern_Palette,Texture_Palette}}/`, `Sound/Synthesizer/`, `General/`, `README.md`, `LICENSE.md`) plus 6 polyglot bridges (`C/`, `C_Plus_Plus/`, `C_Sharp/`, `Python/`, `Rust/`, `Web_Assembly/`).
     *   Preserved exact lore and appearance: `7 ft` shoulder height oversized yearling bull, **Platinum** (`#E5E4E2`) coat, **Gray** (`#808080`) antlers, **Green** (`#16A34A`) eyes, **Gold** (`#D4AF37`) hooves, **Reddish-brown** (`#8B3A2B`) muzzle tip covering **`10%`** from the tip of the muzzle, **Christianity (Exclusively)**, materialistic/greedy capitalist tax protester with `$20,999,894.82` debt after firing for causing chaos at a taxation office, ice cream factory bombing revenge, years on the run, today **serving prison time** (`Prison` arena planned for future release).
 *   **Documentation & Protection Sync**: Updated `src/Characters/README.md`, `src/Characters/Deer/README.md`, and `src/Characters/Deer/Moose/README.md`, plus `System/Security/Backup/LOGIC_BACKUP.md`, expanding 100% `AGENTS.md` coverage across all `5,401` `src/` directories (`5,406` total `AGENTS.md` shields).
+
+---
+
+### 35. "Learn Game Arenas" Hardcoded Fallback Elimination & Authentic Acoustic Synthesis Engine (`v0.1.0.8`)
+*   **Elimination of Mock/Placeholder Audio Fallbacks**: Replaced hardcoded `playProceduralSound("chatter")` and `playProceduralSound("tick")` triggers across all 25 arena cards in `src/System/UI/Learn_Game_Arenas/` (`Gardens`, `Caves`, `Temples`, `Crop_Fields`, and `Wilderness`).
+*   **Mathematical & Physical Synthesis Engine (`src/System/UI/Learn_Game_Arenas/General/ArenaSoundTester.ts`)**:
+    *   **25 Verified Acoustic Profiles (`ARENA_ACOUSTIC_PROFILES`)**: Each arena mapped to authentic physical surface footstep materials (`slate`, `basalt`, `granite`, `marble`, `ceramic`, `gravel`, `mulch`, `soil`, `wood`, `snow`, `sand`, `grass`), Sabine reverberation decay specs ($RT_{60}$ from 0.42s to 3.2s), and ambient frequency beds.
+    *   **Procedural Atmospheric Noise Beds (`createProceduralAtmosphericBed`)**: Synthesizes custom continuous noise textures (Brownian cavern integration, bandpass farm wind rustle, alpine pass gales, 90 Hz resonant booming dune frequencies, and pink-noise hedgerow breezes).
+    *   **Special Acoustic Resonators**: Synthesizes pentatonic wind chimes (`playProceduralWindChimes`), crystal cave drips (`CaveWaterDrip`), glasshouse humidity droplets, and pure mathematical 432 Hz brass singing bowl harmonic partials ($1.0\times, 2.76\times, 5.4\times$) with subtle $1.8\text{ Hz}$ amplitude tremolo.
+    *   **Rhythmic Surface Footsteps**: Schedules authentic dual trot footsteps at calibrated 64-bit frequencies directly through `SoundService.playFootstep`.
+*   **Interactive UI & Visual Telemetry**:
+    *   Dynamic `activeSoundId` state with animated active playback status (`"Playing..."`, `animate-pulse`, `animate-bounce`).
+    *   Acoustic summary telemetry badge on every card displaying physical surface and ambient details.
+    *   Leak-free lifecycle: Click-to-cancel, unmount cleanup, and automatic natural fadeout at 1.8 seconds.
+
+---
+
+### 36. Version Synchronization to 0.1.2 Beta Milestone
+*   **Version Baseline Update**: Official project version synchronized to **`0.1.2 Beta`** (`0.1.2-beta` in `package.json`).
+*   **Synchronized Manifests & Registries**:
+    *   `VERSION.txt` and `public/VERSION.txt` set to `0.1.2 Beta`.
+    *   `src/System/Registry/Version/index.tsx` updated with `current: "0.1.2 Beta"` and `stage: "Beta Edition"`.
+    *   `src/System/Registry/App.tsx` updated to `v0.1.2 Beta`.
+    *   `src/System/Registry/C_Sharp/index.ts` stamped with `Opossum-System-Registry-v0.1.2-Beta`.
+    *   `src/System/UI/Modal/Keyboard_Commands/General/index.tsx`, `src/System/UI/Play_Area/Index/General/index.tsx`, `src/Index/General/index.tsx`, `src/Index/index.tsx`, and `src/Game_Config.php` aligned to `0.1.2 Beta`.
+    *   `sync-build-assets.js` updated to generate clean URL-safe hyphenated cache busting parameters (`v=0.1.2-Beta-<timestamp>`) from `VERSION.txt`.
+
+---
+
+### 37. "Learn Game Villains" Hardcoded Fallback Elimination & Bio-Acoustic Engine (`v0.1.2 Beta`)
+*   **Elimination of Mock/Placeholder Audio Fallbacks**: Replaced hardcoded `playProceduralSound("chatter")` and `playProceduralSound("tick")` triggers across all 14 villain cards in `src/System/UI/Learn_Game_Villains/` (`Moose`, `Monkeys`, `Feral_Pigs`, `Poachers`, and `Shadow_Phantoms`).
+*   **Mathematical & Bio-Acoustic Synthesis Engine (`src/System/UI/Learn_Game_Villains/General/VillainSoundTester.ts`)**:
+    *   **14 Verified Acoustic Profiles (`VILLAIN_ACOUSTIC_PROFILES`)**: All villains mapped to authentic bio-acoustic synthesizers, impact physics, and procedural audio nodes.
+    *   **Balthazar, Joseph & Tristan Moose Gallery**: 85 Hz golden bull bellow and trample charge for Balthazar; sentinel snort and cloven hoof clicks for Joseph; nocturnal raid charge shockwave for Charcoal Moose; dedicated 128 Hz yearling bull bellow and polished gold hoofstep for Tristan via `tristanSoundSynthesizer`.
+    *   **Malicious Monkeys**: High-frequency FM canopy screech ($1450\text{ Hz} \to 880\text{ Hz}$) and branch spring rebound; tactical pant-hoot command alarm; 3200 Hz sizzling explosive banana-bomb fuse with pop and cackle; agile staccato sneak chatter.
+    *   **Feral Pigs**: 88 Hz guttural boar grunt and rooting snuffle; synchronized multi-pig sounder pack charge with alert chuff and cloven trot gait.
+    *   **Rival Poachers**: Weighted drop-net aerodynamic rope whoosh ($680\text{ Hz} \to 180\text{ Hz}$) with heavy steel cage clasp snap; 2100 Hz high-tension wire ping ($Q = 8.5$) with ratchet tension click.
+    *   **Shadow Phantoms**: Ring-modulated $4.5\text{ Hz}$ spectral drone wave with quartz cavern reverberation; 55 Hz sub-bass abyssal void hum and cold glacial wind gale.
+*   **Interactive UI, Telemetry Badges & Directory Protection Network**:
+    *   Dynamic `activeSoundId` tracking with animated active playback indicators (`"Playing..."`, `animate-pulse`, `animate-bounce`).
+    *   Acoustic summary telemetry badge on every card displaying physical sound details.
+    *   Full cancellation on unmount and click-to-stop to prevent audio node leaks.
+    *   7 dedicated `AGENTS.md` directory protection shields created across all villain subdirectories (`Moose/`, `Monkeys/`, `Feral_Pigs/`, `Poachers/`, `Shadow_Phantoms/`, `General/`, `Tab_Control/`).

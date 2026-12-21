@@ -17,7 +17,7 @@ export interface RootLifecycleConfig {
 
 export const RootGeneralHelper = {
   id: "root_general_helper",
-  version: "0.1.1",
+  version: "0.1.2 Beta",
 
   /**
    * Initializes root environment telemetry and audio context safety checks.
@@ -25,7 +25,7 @@ export const RootGeneralHelper = {
   initializeRootEnvironment(): RootLifecycleConfig {
     const config: RootLifecycleConfig = {
       gameTitle: "Opossum Ride Adventure",
-      version: "0.1.1",
+      version: "0.1.2 Beta",
       debugMode: false,
       mountedAt: new Date().toISOString()
     };

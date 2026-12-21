@@ -9,7 +9,7 @@
  * Permanently locked to Central Standard Time (CST) only.
  */
 export const VersionRegistry = {
-  current: "0.1.1",
+  current: "0.1.2 Beta",
   get date(): string {
     const d = new Date();
     const cst = new Date(d.getTime() - 6 * 3600 * 1000);
@@ -29,8 +29,8 @@ export const VersionRegistry = {
     return `${this.date} ${this.time}`;
   },
   buildTimestamp: 1791310537000,
-  stage: "Stable Production",
-  build: "2026.10.06",
+  stage: "Beta Edition",
+  build: "2026.12.19",
   engine: "Opossum-Engine-v1.2",
   standard: "1,000,000,000,000%_ULTRA_BROAD"
 };

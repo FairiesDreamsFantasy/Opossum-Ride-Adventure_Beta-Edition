@@ -1,5 +1,6 @@
 import express from "express";
 import { createServer as createViteServer } from "vite";
+import fs from "fs";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -60,6 +61,21 @@ async function startServer() {
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
+
+  // Serve Beta Edition downloadable ZIP bundles in both dev and production modes
+  const betaArchiveFiles = [
+    "Beta_Edition_Of_Opossum_Ride_Adventure.zip",
+    "Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip"
+  ];
+  for (const archiveName of betaArchiveFiles) {
+    app.get(`/${archiveName}`, (_req, res, next) => {
+      const distArchivePath = path.join(__dirname, "dist", archiveName);
+      if (fs.existsSync(distArchivePath)) {
+        return res.download(distArchivePath, archiveName);
+      }
+      return next();
+    });
+  }
 
   // Mount Vite development middleware in non-production environments
   if (process.env.NODE_ENV !== "production") {

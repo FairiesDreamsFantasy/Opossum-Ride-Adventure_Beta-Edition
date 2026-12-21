@@ -29,6 +29,23 @@ import {
 } from "./System/UI";
 import { evaluateCopyleftCompliance, CopyleftEnforcementNotice } from "./System/Security/Copyleft_Enforcement";
 
+declare const __OPOSSUM_AD_FREE_BUILD__: boolean | undefined;
+
+function isAdFreeOrOfflineRuntime(): boolean {
+  if (typeof __OPOSSUM_AD_FREE_BUILD__ !== "undefined" && __OPOSSUM_AD_FREE_BUILD__ === true) {
+    return true;
+  }
+  if (typeof window !== "undefined") {
+    if (window.location.protocol === "file:") {
+      return true;
+    }
+    if (typeof window.navigator !== "undefined" && window.navigator.onLine === false) {
+      return true;
+    }
+  }
+  return false;
+}
+
 interface AppErrorBoundaryProps {
   children: React.ReactNode;
 }
@@ -246,13 +263,54 @@ export const App: React.FC = () => {
             selectedRider={isPiratedCart ? georgeRider : selectedRider}
             onSelectOpossum={(opossum) => {
               setSelectedOpossum(opossum);
-              setGameState(GameState.INTERSTITIAL);
+              setGameState(isAdFreeOrOfflineRuntime() ? GameState.PLAYING : GameState.INTERSTITIAL);
             }}
             onBack={() => setGameState(isPiratedCart ? GameState.LANDING : GameState.RIDER_SELECTION)}
           />
         );
 
       case GameState.INTERSTITIAL:
+        if (isAdFreeOrOfflineRuntime()) {
+          return (
+            <PlayArea
+              selectedOpossum={selectedOpossum}
+              defaultRider={isPiratedCart ? georgeRider : selectedRider}
+              onExitGame={() => setGameState(GameState.LANDING)}
+              layout={layout}
+              setLayout={setLayout}
+              currentWorldId={currentWorldId}
+              setCurrentWorldId={setCurrentWorldId}
+              currentLevelId={currentLevelId}
+              setCurrentLevelId={setCurrentLevelId}
+              currentLevel={currentLevel}
+              setCurrentLevel={setCurrentLevel}
+              chatterNotifications={chatterNotifications}
+              setChatterNotifications={setChatterNotifications}
+              announceDoors={announceDoors}
+              setAnnounceDoors={setAnnounceDoors}
+              announceReverb={announceReverb}
+              setAnnounceReverb={setAnnounceReverb}
+              extendedInfo={extendedInfo}
+              setExtendedInfo={setExtendedInfo}
+              announceSteering={announceSteering}
+              setAnnounceSteering={setAnnounceSteering}
+              announceMooseSmash={announceMooseSmash}
+              setAnnounceMooseSmash={setAnnounceMooseSmash}
+              musicEnabled={musicEnabled}
+              setMusicEnabled={setMusicEnabled}
+              viewMode={isPiratedCart ? GameViewMode.POV : viewMode}
+              setViewMode={isPiratedCart ? () => {} : setViewMode}
+              pixelation={pixelation}
+              setPixelation={setPixelation}
+              palette={palette}
+              setPalette={setPalette}
+              is3D={is3D}
+              setIs3D={setIs3D}
+              wireframe={wireframe}
+              setWireframe={setWireframe}
+            />
+          );
+        }
         return (
           <InterstitialAd
             onAdComplete={() => setGameState(GameState.PLAYING)}

@@ -1,8 +1,8 @@
 ---
 deployment:
   tasks:
-    # 1. Direct deployment path for cPanel Git Controller
-    - export DEPLOYPATH=/home/fairiesd/public_html/Arcade/Opossum_Ride_Adventure
+    # 1. Direct deployment path for Beta Edition cPanel Git Controller (uses Beta/ folder)
+    - export DEPLOYPATH=/home/fairiesd/public_html/Arcade/Opossum_Ride_Adventure/Beta
     
     # 2. Ensure target deployment directory exists
     - /bin/mkdir -p $DEPLOYPATH
