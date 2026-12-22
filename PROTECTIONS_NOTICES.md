@@ -473,3 +473,9 @@ To protect the standardization of the accessibility system, the following mandat
     *   Acoustic summary telemetry badge on every card displaying physical sound details.
     *   Full cancellation on unmount and click-to-stop to prevent audio node leaks.
     *   7 dedicated `AGENTS.md` directory protection shields created across all villain subdirectories (`Moose/`, `Monkeys/`, `Feral_Pigs/`, `Poachers/`, `Shadow_Phantoms/`, `General/`, `Tab_Control/`).
+
+---
+
+### 38. Dev Server Truncation Recovery & Upstream Sentinel Fallback (`scripts/server-sentinel.js`, `v0.1.2 Beta`)
+*   **Non-Destructive Multi-Stage Recovery**: Updated `scripts/server-sentinel.js` to restore missing workspace files from `origin/main` first and automatically fall back via an isolated temporary Git index (`GIT_INDEX_FILE=.git/tmp_restore_index`) to `UPSTREAM_FALLBACK_URL` (`https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure.git`) whenever `origin/main` carries a truncated file set, strictly preserving all existing local Beta files while skipping `dist/` and shadow `public/assets/`.
+*   **Chunked Checkout Reliability**: Batches `git checkout-index` in 1,000-file chunks so full 10,000+ file recovery completes reliably before Vite middleware boots on port 3000.

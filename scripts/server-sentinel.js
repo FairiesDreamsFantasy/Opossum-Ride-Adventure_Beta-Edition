@@ -13,6 +13,7 @@ import { execFileSync } from 'child_process';
 
 const ROOT_DIR = process.cwd();
 const REPO_URL = 'https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure_Beta-Edition.git';
+const UPSTREAM_FALLBACK_URL = 'https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure.git';
 const SHADOW_ARCHIVES = new Set(['opossum-ride-adventure.zip']);
 const OFFICIAL_BETA_ARCHIVES = new Set([
   'Beta_Edition_Of_Opossum_Ride_Adventure.zip',
@@ -76,7 +77,55 @@ function findMissingCriticalPaths() {
   return CRITICAL_SOURCE_PATHS.filter((relPath) => !fs.existsSync(path.join(ROOT_DIR, relPath)));
 }
 
+function checkoutMissingFromRef(refName, useTempIndex) {
+  const tmpIndex = path.join(ROOT_DIR, '.git', 'tmp_restore_index');
+  const execEnv = useTempIndex ? { ...process.env, GIT_INDEX_FILE: tmpIndex } : process.env;
+
+  try {
+    if (useTempIndex && fs.existsSync(tmpIndex)) {
+      fs.unlinkSync(tmpIndex);
+    }
+
+    execFileSync('git', ['read-tree', refName], { cwd: ROOT_DIR, env: execEnv, stdio: 'pipe' });
+
+    const treeOutput = execFileSync('git', ['ls-tree', '-r', '--name-only', '-z', refName], {
+      cwd: ROOT_DIR,
+      encoding: 'utf8',
+      maxBuffer: 64 * 1024 * 1024,
+      stdio: 'pipe'
+    });
+
+    const missingPaths = treeOutput
+      .split('\0')
+      .filter((relPath) => {
+        if (relPath.length === 0) return false;
+        if (SHADOW_ARCHIVES.has(relPath)) return false;
+        if (useTempIndex && (relPath.startsWith('dist/') || relPath.startsWith('public/assets/'))) return false;
+        return !fs.existsSync(path.join(ROOT_DIR, relPath));
+      });
+
+    const chunkSize = 1000;
+    for (let i = 0; i < missingPaths.length; i += chunkSize) {
+      const chunk = missingPaths.slice(i, i + chunkSize);
+      execFileSync('git', ['checkout-index', '--stdin', '-z'], {
+        cwd: ROOT_DIR,
+        env: execEnv,
+        input: chunk.join('\0') + '\0',
+        maxBuffer: 64 * 1024 * 1024,
+        stdio: 'pipe'
+      });
+    }
+
+    return missingPaths.length;
+  } finally {
+    if (useTempIndex && fs.existsSync(tmpIndex)) {
+      fs.unlinkSync(tmpIndex);
+    }
+  }
+}
+
 function restoreMissingFilesNonDestructively() {
+  let restoredTotal = 0;
   try {
     const gitDir = path.join(ROOT_DIR, '.git');
     if (!fs.existsSync(gitDir)) {
@@ -107,36 +156,35 @@ function restoreMissingFilesNonDestructively() {
       timeout: 30000
     });
 
-    // Update index/HEAD metadata without touching existing working-tree files
-    execFileSync('git', ['read-tree', 'origin/main'], { cwd: ROOT_DIR, stdio: 'pipe' });
     const originSha = execFileSync('git', ['rev-parse', 'origin/main'], { cwd: ROOT_DIR, encoding: 'utf8', stdio: 'pipe' }).trim();
     execFileSync('git', ['update-ref', 'refs/heads/main', originSha], { cwd: ROOT_DIR, stdio: 'pipe' });
     execFileSync('git', ['symbolic-ref', 'HEAD', 'refs/heads/main'], { cwd: ROOT_DIR, stdio: 'pipe' });
 
-    const treeOutput = execFileSync('git', ['ls-tree', '-r', '--name-only', '-z', 'origin/main'], {
-      cwd: ROOT_DIR,
-      encoding: 'utf8',
-      maxBuffer: 32 * 1024 * 1024,
-      stdio: 'pipe'
-    });
-
-    const missingPaths = treeOutput
-      .split('\0')
-      .filter((relPath) => relPath.length > 0 && !SHADOW_ARCHIVES.has(relPath) && !fs.existsSync(path.join(ROOT_DIR, relPath)));
-
-    if (missingPaths.length > 0) {
-      execFileSync('git', ['checkout-index', '--stdin', '-z'], {
-        cwd: ROOT_DIR,
-        input: missingPaths.join('\0') + '\0',
-        maxBuffer: 32 * 1024 * 1024,
-        stdio: 'pipe'
-      });
-      console.log(`🛡️ [Sentinel] Non-destructively restored ${missingPaths.length} missing file(s) from origin/main (existing local edits preserved).`);
+    const restoredFromOrigin = checkoutMissingFromRef('origin/main', false);
+    if (restoredFromOrigin > 0) {
+      console.log(`🛡️ [Sentinel] Non-destructively restored ${restoredFromOrigin} missing file(s) from origin/main (existing local edits preserved).`);
+      restoredTotal += restoredFromOrigin;
     }
-    return missingPaths.length;
+
+    // Fallback to upstream canonical repository if origin/main itself had a truncated tree
+    if (findMissingCriticalPaths().length > 0) {
+      console.warn('🔄 [Sentinel] origin/main is missing critical source paths; fetching full upstream tree non-destructively...');
+      execFileSync('git', ['fetch', '--depth', '1', UPSTREAM_FALLBACK_URL, 'main'], {
+        cwd: ROOT_DIR,
+        stdio: 'pipe',
+        timeout: 60000
+      });
+      const restoredFromUpstream = checkoutMissingFromRef('FETCH_HEAD', true);
+      if (restoredFromUpstream > 0) {
+        console.log(`🛡️ [Sentinel] Non-destructively restored ${restoredFromUpstream} missing file(s) from upstream source (existing local edits preserved).`);
+        restoredTotal += restoredFromUpstream;
+      }
+    }
+
+    return restoredTotal;
   } catch (err) {
-    console.error('❌ [Sentinel] Failed to restore truncated workspace files from origin/main:', err.message);
-    return 0;
+    console.error('❌ [Sentinel] Failed to restore truncated workspace files:', err.message);
+    return restoredTotal;
   }
 }
 

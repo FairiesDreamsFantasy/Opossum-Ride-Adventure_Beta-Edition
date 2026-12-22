@@ -679,3 +679,8 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
   - Dynamic `activeSoundId` tracking with animated active playback status and acoustic summary badges on all 14 villain cards.
   - Complete leak-free lifecycle cancellation on unmount and click-to-stop.
   - Fortified 7 subdirectories with local `AGENTS.md` protection mandates.
+
+---
+
+## 40. Pre-Flight Server Sentinel Upstream Fallback (`v0.1.2 Beta`)
+- **`scripts/server-sentinel.js`**: Added non-destructive `UPSTREAM_FALLBACK_URL` recovery using an isolated temporary Git index (`tmp_restore_index`) and 1,000-path batched `checkout-index` calls when `origin/main` lacks critical truncated modules, keeping all local Beta modifications intact and ensuring `npm run dev` boots cleanly on port 3000.
