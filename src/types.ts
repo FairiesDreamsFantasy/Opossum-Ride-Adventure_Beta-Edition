@@ -218,3 +218,6 @@ export interface AnimalItem {
   nextVocalTime: number;
   smashedTime?: number;
 }
+
+export type SynthesizerMode = "Classic" | "Advanced";
+

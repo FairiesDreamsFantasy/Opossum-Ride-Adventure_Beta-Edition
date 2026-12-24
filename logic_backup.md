@@ -684,3 +684,19 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 
 ## 40. Pre-Flight Server Sentinel Upstream Fallback (`v0.1.2 Beta`)
 - **`scripts/server-sentinel.js`**: Added non-destructive `UPSTREAM_FALLBACK_URL` recovery using an isolated temporary Git index (`tmp_restore_index`) and 1,000-path batched `checkout-index` calls when `origin/main` lacks critical truncated modules, keeping all local Beta modifications intact and ensuring `npm run dev` boots cleanly on port 3000.
+
+---
+
+## 41. Secondary Yamaha FM Synthesizer & Toolbox Mode Toggle (`v0.1.2 Beta`)
+- **Module (`src/System/Sound/Synthesizer/Advanced_Yamaha_Synthesizer/`)**:
+  - `ISynth.ts`: Polymorphic `IYamahaSecondaryMovementSynth` contract modeled after Poodle Ride Adventure's `ISynth`, enabling single-point `dispatchSecondaryMovementSynth` routing in `ProceduralSoundSystem`.
+  - `FMCore.ts`: 2-Operator Yamaha FM DSP engine (`playYamahaFMNode`, `playYamahaCarpetStep`, `playYamahaCarpetFMStep`, `playYamahaGrassSwish`, `classifyYamahaSurface`, Bessel sideband series) calibrated with `SoundEngineStabilizer`, `VoiceBudgetScheduler` active voice tracking, and `AcousticStabilizer` soft-knee/Nyquist guards.
+  - `MovementSFX.ts`: Derives kinetic FM synthesis mathematically from `SurfaceImpactResonance.computeKineticImpactAcoustics` and biometric masses (`MOOSE_BIOMETRIC_MASS_KG`, Boar `99.79 kg` / Sow `79.38 kg`, Goat adult `54 kg` / kid `11.5 kg`), removing hardcoded lookup tables and `"soil"`/`"dirt"` surface fallbacks.
+  - `AGENTS.md`: Dedicated folder protection mandate.
+- **Dynamic Surface Propagation**: Extended `ProceduralSoundSystem.setPlaceId(..., surfaceType)` and `resolveActiveSurface()` across `PlayArea` and `Physics`, keeping classic `FeralPigMovementSound` synchronized without hardcoded surface overrides.
+- **Invariant Enforcement**:
+  - Opossum female elegant trot (`Jill` / `Has_Elegant_Trot`) and male conventional trot (`Jack`) via `playFootstep` remain 100% unaltered.
+  - Standard jump sound (`playJumpSwoosh`, `playProceduralSound("jump")`, `playAIOpossumJump`) and character vocals remain 100% untouched.
+- **UI & Wiring**:
+  - Added `"Classic/Advanced Synthesizer"` button inside the `Toolbox` dropdown (`src/System/Components/Menu_Bar/Crafted/index.tsx`), wired through `MenuBarComponentProps` (`General/index.tsx`) and `PlayArea` (`src/System/UI/Play_Area/index.tsx`) with `localStorage` persistence (`"opossum_synth_mode"`), `SoundService` synchronization, and screen reader feedback.
+

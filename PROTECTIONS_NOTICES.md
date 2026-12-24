@@ -479,3 +479,18 @@ To protect the standardization of the accessibility system, the following mandat
 ### 38. Dev Server Truncation Recovery & Upstream Sentinel Fallback (`scripts/server-sentinel.js`, `v0.1.2 Beta`)
 *   **Non-Destructive Multi-Stage Recovery**: Updated `scripts/server-sentinel.js` to restore missing workspace files from `origin/main` first and automatically fall back via an isolated temporary Git index (`GIT_INDEX_FILE=.git/tmp_restore_index`) to `UPSTREAM_FALLBACK_URL` (`https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure.git`) whenever `origin/main` carries a truncated file set, strictly preserving all existing local Beta files while skipping `dist/` and shadow `public/assets/`.
 *   **Chunked Checkout Reliability**: Batches `git checkout-index` in 1,000-file chunks so full 10,000+ file recovery completes reliably before Vite middleware boots on port 3000.
+
+---
+
+### 39. Secondary Yamaha FM Synthesizer & Toolbox Mode Toggle (`v0.1.2 Beta`)
+*   **Modular Secondary Yamaha FM Synthesizer (`src/System/Sound/Synthesizer/Advanced_Yamaha_Synthesizer/`)**:
+    *   `ISynth.ts`: Polymorphic secondary synthesizer contract (`IYamahaSecondaryMovementSynth`) modeled after Poodle Ride Adventure's `ISynth` carryover architecture so `ProceduralSoundSystem` dispatches movement SFX through a single `dispatchSecondaryMovementSynth` handler without duplicated mode conditionals.
+    *   `FMCore.ts`: Ports Poodle Ride Adventure's 2-Operator Yamaha FM DSP engine (`playYamahaFMNode`, `playYamahaCarpetStep`, `playYamahaCarpetFMStep`, `playYamahaGrassSwish`, `classifyYamahaSurface`, and Bessel sideband distribution $J_n(\beta)$) hardened with `SoundEngineStabilizer`, `VoiceBudgetScheduler` polyphonic voice tracking, and `AcousticStabilizer` Nyquist/soft-knee limiting.
+    *   `MovementSFX.ts`: Derives secondary FM synthesis mathematically from `SurfaceImpactResonance.computeKineticImpactAcoustics` and biometric masses (`MOOSE_BIOMETRIC_MASS_KG` 380–610 kg, Boar 99.79 kg / Sow 79.38 kg, Goat adult 54 kg / kid 11.5 kg) for Moose cloven hoofsteps (`playYamahaMooseHoofStep`), Feral Pig gaits (`playYamahaPigWalk`, `playYamahaPigTrot`, `playYamahaPigGallop`, `playYamahaPigCharge`, `playYamahaPigGaitStep`), and Goat pasture steps (`playYamahaGoatHoofClop`), eliminating hardcoded pitch/surface lookup tables and `"soil"`/`"dirt"` surface fallbacks.
+    *   `AGENTS.md`: Dedicated directory protection mandate enforcing the **Opossum Trot, Jump & Vocal Preservation Invariant**.
+*   **Dynamic Active Surface Resolution (`ProceduralSoundSystem`, `SoundService`, `PlayArea`, `Physics`)**: Extended `setPlaceId(..., surfaceType)` and added `resolveActiveSurface()` so Moose, Feral Pig, and Goat movement acoustics follow the resolved terrain material without hardcoded surface defaults.
+*   **Strict Preservation Guarantees**:
+    *   Female opossums' elegant trot (`Jill` / `Has_Elegant_Trot`) and male opossums' conventional trot (`Jack` / `jackTrot`) via `ProceduralSoundSystem.playFootstep` remain 100% unaltered.
+    *   The standard jump sound (`playJumpSwoosh`, `playProceduralSound("jump")`, `playAIOpossumJump`) and all character vocal synthesizers remain 100% untouched.
+*   **Toolbox Menu Integration (`CraftedMenuBar`, `MenuBarComponentProps`, `PlayArea`)**: Added the **`"Classic/Advanced Synthesizer"`** toggle button inside the `Toolbox` dropdown (persisted in `localStorage` under `"opossum_synth_mode"`, synced across `ProceduralSoundSystem` and `SoundService`).
+
