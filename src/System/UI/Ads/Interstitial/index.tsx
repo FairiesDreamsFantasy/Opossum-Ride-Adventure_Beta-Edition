@@ -20,46 +20,64 @@ const AdFreeInterstitialPassThrough: React.FC<InterstitialAdProps> = ({ onAdComp
   return null;
 };
 
+const AD_TOTAL_SECONDS = 120;
+const AD_SKIP_SECONDS = 30;
+
 const LiveInterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) => {
-  const [timeLeft, setTimeLeft] = useState(120);
+  const [timeLeft, setTimeLeft] = useState(AD_TOTAL_SECONDS);
   const [secondsElapsed, setSecondsElapsed] = useState(0);
-  const scriptInjectedRef = useRef(false);
+  const scriptElementRef = useRef<HTMLScriptElement | null>(null);
+  const startTimeRef = useRef<number>(Date.now());
+  const onAdCompleteRef = useRef(onAdComplete);
+  const completedRef = useRef(false);
+
+  useEffect(() => {
+    onAdCompleteRef.current = onAdComplete;
+  }, [onAdComplete]);
 
   const isOfflineRuntime =
     typeof window !== "undefined" &&
     (window.location.protocol === "file:" ||
       (typeof window.navigator !== "undefined" && window.navigator.onLine === false));
 
-  const canSkip = secondsElapsed >= 30;
+  const canSkip = secondsElapsed >= AD_SKIP_SECONDS;
+
+  const finishAd = () => {
+    if (completedRef.current) return;
+    completedRef.current = true;
+    onAdCompleteRef.current();
+  };
 
   useEffect(() => {
     if (isOfflineRuntime) {
-      onAdComplete();
+      finishAd();
       return;
     }
 
-    const interval = setInterval(() => {
-      setSecondsElapsed((prev) => {
-        const next = prev + 1;
-        return next;
-      });
+    startTimeRef.current = Date.now();
+    completedRef.current = false;
 
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const updateTimer = () => {
+      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+      const clampedElapsed = Math.min(AD_TOTAL_SECONDS, Math.max(0, elapsed));
+      const remaining = Math.max(0, AD_TOTAL_SECONDS - clampedElapsed);
+      setSecondsElapsed(clampedElapsed);
+      setTimeLeft(remaining);
+      if (remaining === 0) {
+        clearInterval(interval);
+        finishAd();
+      }
+    };
+
+    const interval = setInterval(updateTimer, 500);
 
     // Dynamic insertion of Revive Adserver async script strictly per request
-    if (!scriptInjectedRef.current) {
-      scriptInjectedRef.current = true;
+    if (!scriptElementRef.current) {
       const script = document.createElement("script");
       script.async = true;
       script.src = "//ads.fairiesdreamsfantasy.com/adserver/www/delivery/asyncjs.php";
       document.body.appendChild(script);
+      scriptElementRef.current = script;
 
       // Also support triggering revive reload logic if it exists
       try {
@@ -75,22 +93,22 @@ const LiveInterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) => 
 
     return () => {
       clearInterval(interval);
+      if (scriptElementRef.current) {
+        scriptElementRef.current.remove();
+        scriptElementRef.current = null;
+      }
     };
-  }, [isOfflineRuntime, onAdComplete]);
+  }, [isOfflineRuntime]);
 
   const handleSkip = () => {
     if (canSkip) {
       playProceduralSound("chatter");
-      onAdComplete();
+      finishAd();
     }
   };
 
-  // Skip automatically if 120 seconds completes
-  useEffect(() => {
-    if (timeLeft === 0) {
-      onAdComplete();
-    }
-  }, [timeLeft, onAdComplete]);
+  const minsRemaining = Math.floor(timeLeft / 60);
+  const secsRemaining = String(timeLeft % 60).padStart(2, "0");
 
   return (
     <div className="min-h-screen bg-black text-green-400 font-sans flex flex-col justify-between items-center p-6 md:p-12 relative overflow-hidden">
@@ -128,18 +146,21 @@ const LiveInterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) => 
           </p>
         </div>
 
-        {/* Dynamic visual indicator for skip timer */}
-        <div className="w-full mt-6 text-center">
-          <div className="text-xs font-mono text-green-500 mb-2">
+        {/* Dynamic visual indicator for skip and auto-continue timers */}
+        <div className="w-full mt-6 text-center space-y-1">
+          <div className="text-xs font-mono text-green-500">
             {canSkip ? (
               <span className="text-green-400 font-bold uppercase">
                 Skip availability active!
               </span>
             ) : (
               <span>
-                Please standby &bull; Skip unlocks in <strong className="text-green-300 font-bold text-sm">{30 - secondsElapsed}s</strong>
+                Please standby &bull; Skip unlocks in <strong className="text-green-300 font-bold text-sm">{Math.max(0, AD_SKIP_SECONDS - secondsElapsed)}s</strong>
               </span>
             )}
+          </div>
+          <div className="text-[11px] font-mono text-zinc-400" aria-live="off">
+            Game starts automatically in {minsRemaining}:{secsRemaining}
           </div>
         </div>
       </div>
@@ -156,7 +177,7 @@ const LiveInterstitialAd: React.FC<InterstitialAdProps> = ({ onAdComplete }) => 
           }`}
           style={{ minHeight: "44px" }}
         >
-          {canSkip ? "Skip Ad" : `Skip in ${30 - secondsElapsed} s`}
+          {canSkip ? "Skip Ad" : `Skip in ${Math.max(0, AD_SKIP_SECONDS - secondsElapsed)} s`}
         </button>
       </div>
     </div>

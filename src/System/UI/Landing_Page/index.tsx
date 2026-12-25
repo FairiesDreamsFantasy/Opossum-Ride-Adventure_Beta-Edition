@@ -184,7 +184,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
   const { LandingPage: registry } = SystemRegistry;
   const isOfflineOrAdFreeBuild =
     (typeof __OPOSSUM_AD_FREE_BUILD__ !== "undefined" && __OPOSSUM_AD_FREE_BUILD__ === true) ||
-    (typeof window !== "undefined" && window.location.protocol === "file:");
+    (typeof window !== "undefined" &&
+      (window.location.protocol === "file:" ||
+        (typeof window.navigator !== "undefined" && window.navigator.onLine === false)));
 
   const resolveArchiveHref = (relativeUrl: string, fileName: string) => {
     if (isOfflineOrAdFreeBuild) {

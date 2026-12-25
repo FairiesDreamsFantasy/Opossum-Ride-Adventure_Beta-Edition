@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   GameState,
   OpossumCharacter,
@@ -180,6 +180,21 @@ export const App: React.FC = () => {
     setCurrentLevel(generateLevelForWorld(currentWorldId, currentLevelId));
   }, [currentWorldId, currentLevelId]);
 
+  const handleBootComplete = useCallback(() => {
+    setGameState(GameState.RIDER_SELECTION);
+  }, []);
+
+  const handleAdComplete = useCallback(() => {
+    setGameState(GameState.PLAYING);
+  }, []);
+
+  const handleExitGame = useCallback(() => {
+    setCurrentWorldId(1);
+    setCurrentLevelId(0);
+    setCurrentLevel(generateLevelForWorld(1, 0));
+    setGameState(GameState.LANDING);
+  }, []);
+
   // View state router
   const renderContent = () => {
     switch (gameState) {
@@ -196,7 +211,7 @@ export const App: React.FC = () => {
       case GameState.BOOTING:
         return (
           <BootingScreen
-            onBootComplete={() => setGameState(GameState.RIDER_SELECTION)}
+            onBootComplete={handleBootComplete}
           />
         );
 
@@ -275,7 +290,7 @@ export const App: React.FC = () => {
             <PlayArea
               selectedOpossum={selectedOpossum}
               defaultRider={isPiratedCart ? georgeRider : selectedRider}
-              onExitGame={() => setGameState(GameState.LANDING)}
+              onExitGame={handleExitGame}
               layout={layout}
               setLayout={setLayout}
               currentWorldId={currentWorldId}
@@ -313,7 +328,7 @@ export const App: React.FC = () => {
         }
         return (
           <InterstitialAd
-            onAdComplete={() => setGameState(GameState.PLAYING)}
+            onAdComplete={handleAdComplete}
           />
         );
 
@@ -323,7 +338,7 @@ export const App: React.FC = () => {
           <PlayArea
             selectedOpossum={selectedOpossum}
             defaultRider={isPiratedCart ? georgeRider : selectedRider}
-            onExitGame={() => setGameState(GameState.LANDING)}
+            onExitGame={handleExitGame}
             layout={layout}
             setLayout={setLayout}
             currentWorldId={currentWorldId}

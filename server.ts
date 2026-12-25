@@ -7,38 +7,360 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+const DEFAULT_MODEL = "gemini-4-hydrogen";
+const ALLOWED_API_VERSIONS = new Set(["v1", "v1beta"]);
+const MODEL_NAME_PATTERN = /^[a-zA-Z0-9._-]+$/;
+const TRANSIENT_STATUS_CODES = new Set([429, 502, 503, 504]);
+
+function normalizeContents(rawContents: unknown): any[] {
+  if (typeof rawContents === "string") {
+    return [{ role: "user", parts: [{ text: rawContents }] }];
+  }
+  if (Array.isArray(rawContents)) {
+    return rawContents.map((item) => {
+      if (typeof item === "string") {
+        return { role: "user", parts: [{ text: item }] };
+      }
+      return item;
+    });
+  }
+  if (rawContents && typeof rawContents === "object") {
+    return [rawContents];
+  }
+  return [];
+}
+
+function buildGeminiRestPayload(params: {
+  contents: unknown;
+  systemInstruction?: unknown;
+  config?: Record<string, any>;
+}): Record<string, any> {
+  const payload: Record<string, any> = {
+    contents: normalizeContents(params.contents)
+  };
+
+  const rawConfig =
+    params.config && typeof params.config === "object" ? { ...params.config } : {};
+
+  const sysInstruction = rawConfig.systemInstruction ?? params.systemInstruction;
+  delete rawConfig.systemInstruction;
+
+  if (sysInstruction) {
+    payload.systemInstruction =
+      typeof sysInstruction === "string"
+        ? { parts: [{ text: sysInstruction }] }
+        : sysInstruction;
+  }
+
+  if (Object.keys(rawConfig).length > 0) {
+    payload.generationConfig = rawConfig;
+  }
+
+  return payload;
+}
+
+function parseUpstreamError(errText: string, statusCode: number): {
+  error: string;
+  reason?: string;
+} {
+  try {
+    const parsed = JSON.parse(errText);
+    const message = parsed?.error?.message || parsed?.message || errText;
+    const details = Array.isArray(parsed?.error?.details) ? parsed.error.details : [];
+    const reasonDetail = details.find((d: any) => typeof d?.reason === "string");
+    return {
+      error: message || `Gemini API Error (HTTP ${statusCode})`,
+      reason: reasonDetail?.reason
+    };
+  } catch {
+    return {
+      error: errText || `Gemini API Error (HTTP ${statusCode})`
+    };
+  }
+}
+
+function extractCandidateText(data: any): string {
+  const parts = data?.candidates?.[0]?.content?.parts;
+  if (!Array.isArray(parts)) return "";
+  return parts
+    .filter((p: any) => typeof p?.text === "string" && !p?.thought)
+    .map((p: any) => p.text)
+    .join("");
+}
+
+function writeNdjsonEvent(res: express.Response, event: Record<string, unknown>): void {
+  if (!res.writableEnded && !res.destroyed) {
+    res.write(`${JSON.stringify(event)}\n`);
+  }
+}
+
 async function startServer() {
   const app = express();
   const PORT = 3000;
 
   app.use(express.json({ limit: "10mb" }));
 
-  // Fullstack Gemini Proxy Endpoint for Player-Provided or Server-Injected API Keys
+  // Fullstack Gemini Proxy Endpoint aligned with ProxyClient.ts (player-provided or server-injected API keys)
   app.post("/api/gemini/generate", async (req, res) => {
+    const startedAt = Date.now();
     try {
-      const { apiKey, model, contents, systemInstruction } = req.body;
-      const keyToUse = apiKey || process.env.GEMINI_API_KEY;
+      const headerKeyRaw = req.headers["x-gemini-api-key"];
+      const headerKey =
+        typeof headerKeyRaw === "string"
+          ? headerKeyRaw.trim()
+          : Array.isArray(headerKeyRaw)
+          ? String(headerKeyRaw[0] || "").trim()
+          : "";
+
+      const bodyKey = typeof req.body?.apiKey === "string" ? req.body.apiKey.trim() : "";
+      const keyToUse = headerKey || bodyKey || (process.env.GEMINI_API_KEY || "").trim();
+
       if (!keyToUse) {
-        return res.status(400).json({ error: "Missing API Key (neither request body nor GEMINI_API_KEY environment variable provided)." });
+        return res.status(400).json({
+          error: "Missing API Key (provide x-gemini-api-key header, request body apiKey, or GEMINI_API_KEY environment variable)."
+        });
       }
 
-      const targetModel = model || "gemini-flash-latest";
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${targetModel}:generateContent?key=${keyToUse}`;
-
-      const payload: any = {
-        contents: contents || []
-      };
-
-      if (systemInstruction) {
-        payload.systemInstruction = {
-          parts: [{ text: systemInstruction }]
-        };
+      const rawModel = typeof req.body?.model === "string" ? req.body.model.trim() : "";
+      const targetModel = rawModel || DEFAULT_MODEL;
+      if (!MODEL_NAME_PATTERN.test(targetModel)) {
+        return res.status(400).json({
+          error: "Invalid Gemini model identifier."
+        });
       }
 
+      const rawVersion = typeof req.body?.apiVersion === "string" ? req.body.apiVersion.trim() : "";
+      const hasAudioOrTts =
+        targetModel.includes("-tts") ||
+        Boolean(req.body?.config?.speechConfig) ||
+        (Array.isArray(req.body?.config?.responseModalities) &&
+          req.body.config.responseModalities.includes("AUDIO"));
+      const apiVersion = ALLOWED_API_VERSIONS.has(rawVersion)
+        ? rawVersion
+        : hasAudioOrTts
+        ? "v1beta"
+        : "v1";
+
+      const useStream = Boolean(req.body?.stream);
+      const payload = buildGeminiRestPayload({
+        contents: req.body?.contents,
+        systemInstruction: req.body?.systemInstruction,
+        config: req.body?.config
+      });
+
+      if (payload.contents.length === 0) {
+        return res.status(400).json({
+          error: "Missing contents payload for Gemini request."
+        });
+      }
+
+      if (useStream) {
+        res.setHeader("Content-Type", "application/x-ndjson; charset=utf-8");
+        res.setHeader("Cache-Control", "no-cache, no-transform");
+        res.setHeader("Connection", "keep-alive");
+        if (typeof (res as any).flushHeaders === "function") {
+          (res as any).flushHeaders();
+        }
+
+        const abortController = new AbortController();
+        res.on("close", () => {
+          if (!res.writableEnded) {
+            abortController.abort();
+          }
+        });
+
+        const heartbeat = setInterval(() => {
+          writeNdjsonEvent(res, {
+            type: "heartbeat",
+            phase: "waiting",
+            model: targetModel,
+            elapsedMs: Date.now() - startedAt
+          });
+        }, 10000);
+
+        try {
+          writeNdjsonEvent(res, {
+            type: "progress",
+            phase: "connecting",
+            model: targetModel,
+            elapsedMs: Date.now() - startedAt
+          });
+
+          const maxAttempts = 2;
+          let streamSucceeded = false;
+
+          for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+            const upstreamUrl = `https://generativelanguage.googleapis.com/${apiVersion}/models/${encodeURIComponent(targetModel)}:streamGenerateContent?alt=sse`;
+            const upstreamRes = await fetch(upstreamUrl, {
+              method: "POST",
+              signal: abortController.signal,
+              headers: {
+                "Content-Type": "application/json",
+                "x-goog-api-key": keyToUse,
+                "User-Agent": "aistudio-build"
+              },
+              body: JSON.stringify(payload)
+            });
+
+            if (!upstreamRes.ok) {
+              const errText = await upstreamRes.text();
+              const parsedErr = parseUpstreamError(errText, upstreamRes.status);
+              if (TRANSIENT_STATUS_CODES.has(upstreamRes.status) && attempt < maxAttempts) {
+                const delayMs = 1500;
+                writeNdjsonEvent(res, {
+                  type: "retry",
+                  model: targetModel,
+                  nextModel: targetModel,
+                  attempt,
+                  maxAttempts,
+                  delayMs,
+                  statusCode: upstreamRes.status,
+                  message: parsedErr.error
+                });
+                await new Promise((r) => setTimeout(r, delayMs));
+                continue;
+              }
+              writeNdjsonEvent(res, {
+                type: "error",
+                statusCode: upstreamRes.status,
+                reason: parsedErr.reason,
+                error: parsedErr.error,
+                modelUsed: targetModel
+              });
+              streamSucceeded = true;
+              break;
+            }
+
+            if (!upstreamRes.body) {
+              writeNdjsonEvent(res, {
+                type: "error",
+                statusCode: 502,
+                error: "Upstream Gemini stream body was empty.",
+                modelUsed: targetModel
+              });
+              streamSucceeded = true;
+              break;
+            }
+
+            const reader = upstreamRes.body.getReader();
+            const decoder = new TextDecoder();
+            let sseBuffer = "";
+            let aggregatedText = "";
+            let lastUsage: any = null;
+            let lastFinishReason: string | null = null;
+            let lastCandidate: any = null;
+
+            const processSseLine = (line: string) => {
+              const trimmed = line.trim();
+              if (!trimmed.startsWith("data:")) return;
+              const jsonStr = trimmed.slice(5).trim();
+              if (!jsonStr || jsonStr === "[DONE]") return;
+              let chunk: any;
+              try {
+                chunk = JSON.parse(jsonStr);
+              } catch {
+                return;
+              }
+              const deltaText = extractCandidateText(chunk);
+              if (deltaText) {
+                aggregatedText += deltaText;
+                writeNdjsonEvent(res, {
+                  type: "chunk",
+                  phase: "streaming",
+                  model: targetModel,
+                  chars: aggregatedText.length,
+                  elapsedMs: Date.now() - startedAt
+                });
+              }
+              if (chunk?.usageMetadata) {
+                lastUsage = chunk.usageMetadata;
+              }
+              const cand = chunk?.candidates?.[0];
+              if (cand) {
+                lastCandidate = cand;
+                if (typeof cand.finishReason === "string") {
+                  lastFinishReason = cand.finishReason;
+                }
+              }
+            };
+
+            while (true) {
+              const { done, value } = await reader.read();
+              if (value) {
+                sseBuffer += decoder.decode(value, { stream: true });
+                let newlineIdx = sseBuffer.indexOf("\n");
+                while (newlineIdx !== -1) {
+                  const line = sseBuffer.slice(0, newlineIdx);
+                  sseBuffer = sseBuffer.slice(newlineIdx + 1);
+                  processSseLine(line);
+                  newlineIdx = sseBuffer.indexOf("\n");
+                }
+              }
+              if (done) {
+                sseBuffer += decoder.decode();
+                if (sseBuffer.trim()) {
+                  processSseLine(sseBuffer);
+                }
+                break;
+              }
+            }
+
+            writeNdjsonEvent(res, {
+              type: "done",
+              text: aggregatedText,
+              candidates: lastCandidate
+                ? [
+                    {
+                      ...lastCandidate,
+                      content: {
+                        role: "model",
+                        parts: [{ text: aggregatedText }]
+                      }
+                    }
+                  ]
+                : [],
+              finishReason: lastFinishReason,
+              usageMetadata: lastUsage,
+              modelUsed: targetModel
+            });
+            streamSucceeded = true;
+            break;
+          }
+
+          if (!streamSucceeded) {
+            writeNdjsonEvent(res, {
+              type: "error",
+              statusCode: 503,
+              error: "Gemini stream failed after retry attempts.",
+              modelUsed: targetModel
+            });
+          }
+        } catch (streamErr: any) {
+          if (streamErr?.name !== "AbortError") {
+            console.error("[Fullstack Gemini Stream Error]:", streamErr?.message || streamErr);
+            writeNdjsonEvent(res, {
+              type: "error",
+              statusCode: 502,
+              error: streamErr?.message || "Fullstack Gemini streaming proxy error.",
+              modelUsed: targetModel
+            });
+          }
+        } finally {
+          clearInterval(heartbeat);
+          if (!res.writableEnded) {
+            res.end();
+          }
+        }
+        return;
+      }
+
+      // Standard non-streaming request
+      const url = `https://generativelanguage.googleapis.com/${apiVersion}/models/${encodeURIComponent(targetModel)}:generateContent`;
       const response = await fetch(url, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          "x-goog-api-key": keyToUse,
           "User-Agent": "aistudio-build"
         },
         body: JSON.stringify(payload)
@@ -46,14 +368,22 @@ async function startServer() {
 
       if (!response.ok) {
         const errText = await response.text();
-        return res.status(response.status).json({ error: `Gemini API Error: ${errText}` });
+        const parsedErr = parseUpstreamError(errText, response.status);
+        return res.status(response.status).json({
+          error: parsedErr.error,
+          reason: parsedErr.reason,
+          statusCode: response.status
+        });
       }
 
       const data = await response.json();
-      return res.json(data);
+      return res.json({
+        ...data,
+        modelUsed: targetModel
+      });
     } catch (error: any) {
-      console.error("[Fullstack Gemini Proxy Error]:", error);
-      return res.status(500).json({ error: error.message || "Fullstack Gemini Proxy internal error." });
+      console.error("[Fullstack Gemini Proxy Error]:", error?.message || error);
+      return res.status(500).json({ error: error?.message || "Fullstack Gemini Proxy internal error." });
     }
   });
 

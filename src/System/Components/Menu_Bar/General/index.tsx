@@ -106,4 +106,5 @@ export interface MenuBarComponentProps {
   onLoadSavedArena?: (arena: any) => void;
   synthMode?: SynthesizerMode;
   onToggleSynthMode?: () => void;
+  onReturnToLandingPage?: () => void;
 }

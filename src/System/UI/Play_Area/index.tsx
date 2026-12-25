@@ -479,6 +479,32 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   const [ttsEnabled, setTtsEnabled] = useState<boolean>(isSpeechEnabled());
   const [largeText, setLargeText] = useState<boolean>(false);
   const [chalkboardConfig, setChalkboardConfig] = useState<ChalkboardColorConfig>(DEFAULT_CHALKBOARD_CONFIG);
+  const activeVisualPrefRef = useRef<string>(activeVisualPref);
+  const chalkboardConfigRef = useRef<ChalkboardColorConfig>(chalkboardConfig);
+  const showOpponentIndicatorsRef = useRef<boolean>(showOpponentIndicators);
+  const announceDoorsRef = useRef<boolean>(announceDoors);
+  const announceSteeringRef = useRef<boolean>(announceSteering);
+
+  useEffect(() => {
+    activeVisualPrefRef.current = activeVisualPref;
+  }, [activeVisualPref]);
+
+  useEffect(() => {
+    chalkboardConfigRef.current = chalkboardConfig;
+  }, [chalkboardConfig]);
+
+  useEffect(() => {
+    showOpponentIndicatorsRef.current = showOpponentIndicators;
+  }, [showOpponentIndicators]);
+
+  useEffect(() => {
+    announceDoorsRef.current = announceDoors;
+  }, [announceDoors]);
+
+  useEffect(() => {
+    announceSteeringRef.current = announceSteering;
+  }, [announceSteering]);
+
   const lastKeyEventRef = useRef<{ key: string; time: number }>({ key: "", time: 0 });
   const keyTapManagerRef = useRef<InGameKeyTapManager>(new InGameKeyTapManager());
 
@@ -1505,7 +1531,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             playProceduralSound as (type: string) => void,
             startLevel,
             completeLevelSave,
-            announceDoors,
+            announceDoorsRef.current,
             selectedOpossum
           );
         } else if (stateRef.current.currentLevelId === 0) {
@@ -1529,7 +1555,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             setStatusMessage,
             playProceduralSound as (type: string) => void,
             startLevel,
-            announceDoors,
+            announceDoorsRef.current,
             selectedOpossum
           );
         } else {
@@ -1560,7 +1586,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             getEdibleItemName,
             selectedOpossum,
             completeLevelSave,
-            announceSteering,
+            announceSteeringRef.current,
             defaultRider
           );
         }
@@ -1573,7 +1599,9 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         const height = canvas.height;
 
         // Check special visual modes: Visuals OFF or Chalkboard Only
-        if (activeVisualPref === "Visuals OFF") {
+        const currentVisualPref = activeVisualPrefRef.current;
+        const currentChalkboard = chalkboardConfigRef.current;
+        if (currentVisualPref === "Visuals OFF") {
           ctx.fillStyle = "#000000";
           ctx.fillRect(0, 0, width, height);
           ctx.fillStyle = "#22c55e";
@@ -1583,10 +1611,10 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           ctx.fillStyle = "#a1a1aa";
           ctx.font = "12px monospace";
           ctx.fillText("Press 't' to hear status narration or use arrow keys to navigate", width / 2, height / 2 + 15);
-        } else if (activeVisualPref === "Chalkboard Only") {
-          ctx.fillStyle = chalkboardConfig.bgHex;
+        } else if (currentVisualPref === "Chalkboard Only") {
+          ctx.fillStyle = currentChalkboard.bgHex;
           ctx.fillRect(0, 0, width, height);
-          ctx.strokeStyle = chalkboardConfig.lineHex;
+          ctx.strokeStyle = currentChalkboard.lineHex;
           ctx.lineWidth = 2;
 
           render2DView(
@@ -1616,7 +1644,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             ctx,
             width,
             height,
-            chalkboardConfig.lineHex,
+            currentChalkboard.lineHex,
             stateRef.current.foyerDirection
           );
 
@@ -1624,7 +1652,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             is3D: false,
             isChalkboard: true,
             isPiratedCart: false,
-            showOpponentIndicators,
+            showOpponentIndicators: showOpponentIndicatorsRef.current,
             viewMode: String(viewMode)
           })) {
             const dynamicLine = CanvasTextPurityPolicy.formatChalkboardDynamicLine({
@@ -1638,7 +1666,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
               activeEntities: localOpponents.length + localAnimals.length
             });
             ctx.save();
-            ctx.fillStyle = chalkboardConfig.lineHex;
+            ctx.fillStyle = currentChalkboard.lineHex;
             ctx.font = "bold 11px monospace";
             ctx.textAlign = "left";
             ctx.fillText(dynamicLine, 14, 22);
@@ -1945,7 +1973,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
   } else if (currentTheme === "immersion_low" || currentTheme === "immersion_ultra") {
     activeMenuBar = <ImmersionLowMenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} />;
   } else {
-    activeMenuBar = <MenuBar {...menuBarProps} />;
+    activeMenuBar = <MenuBar {...menuBarProps} onReturnToLandingPage={onExitGame} />;
   }
 
   const ThemeContainer = 
