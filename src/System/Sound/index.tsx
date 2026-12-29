@@ -315,8 +315,8 @@ export class ProceduralSoundSystem {
     }
   }
 
-  private getBufferForPlace(ctx: AudioContext): AudioBuffer {
-    const id = this.placeId.toLowerCase();
+  public resolveReverbProfileKey(targetPlaceId?: string): string {
+    const id = (targetPlaceId ?? this.placeId ?? "garden").toLowerCase();
     let profileKey = "generic";
 
     if (id === "floor_foyer" || id.includes("hallway")) profileKey = "hallway";
@@ -345,6 +345,11 @@ export class ProceduralSoundSystem {
     else if (id === "salt_mine") profileKey = "cave";
     else if (id === "simulated_salt_mine") profileKey = "no_effect";
 
+    return profileKey;
+  }
+
+  private getBufferForPlace(ctx: AudioContext): AudioBuffer {
+    const profileKey = this.resolveReverbProfileKey(this.placeId);
     const profile = this.profiles[profileKey] || this.profiles.generic;
     return profile.getOrCreateImpulseResponse(ctx);
   }

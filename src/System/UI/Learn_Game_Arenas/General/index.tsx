@@ -14,3 +14,4 @@ export const ARENAS_ROOM_CONFIG = {
 };
 
 export * from "./ArenaSoundTester";
+export * from "./ScientificCatalog";

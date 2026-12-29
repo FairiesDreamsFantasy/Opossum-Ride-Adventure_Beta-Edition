@@ -172,6 +172,7 @@ export const SoundService = {
   updateMovementAmbient: (speedRatio: number, isMoving: boolean = true) => getSoundSystem().updateMovementAmbient(speedRatio, isMoving),
   setSynthMode: (mode: SynthesizerMode) => getSoundSystem().setSynthMode(mode),
   getSynthMode: (): SynthesizerMode => getSoundSystem().getSynthMode(),
+  resolveReverbProfileKey: (targetPlaceId?: string): string => getSoundSystem().resolveReverbProfileKey(targetPlaceId),
   getSystem: () => getSoundSystem()
 };
 

@@ -11,8 +11,8 @@ import { OPOSSUM_CHARACTERS } from "../../../../Characters/Opossums";
 import { calculateMaxRiderHeight, getOpossumAestheticDescription, OPOSSUM_UI_CONSTANTS, GAME_ARENAS } from "../General";
 import { AIOpossum, formatInchesCompact, useOpossumAIState } from "../General/AI_State";
 import { getOpossumPreviewConfig } from "../../../AI/In-Game/Category/UI/Opossum_Selection_Screen/General";
-import { renderDrake2D } from "../../../../Characters/Opossums/Drake_Kone_Reynolds/Animations/2-D";
-import { renderRudy2D } from "../../../../Characters/Opossums/Rudy_Kone-Reynolds/Animations/2-D";
+import { renderDrake2D } from "../../../../Characters/Opossums/Drake_Kone_Reynolds";
+import { renderRudy2D } from "../../../../Characters/Opossums/Rudy_Kone-Reynolds";
 import { drawEarDiamondPattern, drawEarPolkaDotPattern } from "../../../Utilities/Drawing_Utils";
 
 interface OpossumSelectionMainProps {

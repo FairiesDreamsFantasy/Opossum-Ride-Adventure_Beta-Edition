@@ -715,3 +715,10 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Gender-Distinct Traits**: Only Cows have **pink 10% muzzle tips** and **pink hooves** (no antlers); Bulls have **brown 10% muzzle tips**, **black hooves**, and **bright cream antlers**.
 - **AI, Rendering & Audio Integration**: Wired heightened malicious ethology (`createMaliciousWildWhiteMooseAIProfile`), deterministic 32-variant spawning (`OpponentAIEngine`), 2D/3D renderers (`MooseCharacterModel.WildWhite`), variant acoustic seeding & Yamaha mass lookup (`MovementSFX.ts`), radar/TTS unnamed callouts, and Villains Gallery audio previews.
 
+---
+
+## 44. Missing Module Recovery & Build/Lint Verification (`v0.1.2 Beta`)
+- **Riders (`Characters/Riders/Fairy-Rider/`, `Characters/Riders/Femmy/`)**: Restored 35 missing Rider animation, POV, color palette, description, general, and `AGENTS.md` files without overwriting existing local `index.tsx` definitions.
+- **Learn Game Arenas & Sound (`System/UI/Learn_Game_Arenas/General/`, `System/Sound/`)**: Added `ScientificCatalog.ts` re-exported from `General/index.tsx` (`ScientificArenaRecord`, `ReverbProbeKind`, `getInstalledScientificArenas`, `ARENA_TAB_DEFINITIONS`) and exposed `resolveReverbProfileKey` on `ProceduralSoundSystem` and `SoundService` (`ALL_LEARN_GAME_ARENAS_TESTS_PASSED` across 107 installed arenas).
+- **Opossum Selection (`System/UI/Opossum_Selection_Screen/Main/index.tsx`)**: Updated `renderDrake2D` and `renderRudy2D` imports to resolve directly from flattened `Drake_Kone_Reynolds` and `Rudy_Kone-Reynolds` modules; verified 0 missing imports across 4,858 files, 0 shadow file stems, `tsc --noEmit` exit 0, and Vite production build success.
+

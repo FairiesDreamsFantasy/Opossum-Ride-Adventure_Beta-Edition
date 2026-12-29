@@ -512,3 +512,11 @@ To protect the standardization of the accessibility system, the following mandat
     *   **Females (16 Cows)**: Strictly **pink 10% muzzle tip** (`#F472B6`), **pink hooves** (`#F472B6`), and **no antlers**.
     *   **Males (16 Bulls)**: **Brown 10% muzzle tip** (`#6F4E37`), **black hooves** (`#111827`), and **bright cream antlers** (`#FFFDD0`).
 *   **Engine, AI, Audio & Gallery Wiring**: Added heightened malicious lane-intercept AI (`MALICIOUS_WILD_WHITE_MOOSE_AI_PROFILES`), deterministic 32-variant arena rotation in `OpponentAIEngine`, 2D blueprint + 3D perspective rendering (`MooseCharacterModel.WildWhite`), variant biometric mass/acoustic resolution, radar & TTS identification without fake names, and gallery/acoustic previews in `Learn Game Villains`.
+
+---
+
+### 42. Missing Module Recovery & TypeScript / Build Integrity Pass (`v0.1.2 Beta`)
+*   **Rider Submodules Restored (`Characters/Riders/Fairy-Rider/`, `Characters/Riders/Femmy/`)**: Non-destructively restored all 35 missing Rider submodules (`POV`, `2-D`/`2-d`, `3-D`/`3-d`, `Polygons`, `Pixelations`, `Color_Palette`, `Geometry`, `Description`, `General`, `README.md`, and `AGENTS.md` shields) while preserving existing local `index.tsx` character definitions.
+*   **Learn Game Arenas Scientific Catalog & Acoustic Routing (`System/UI/Learn_Game_Arenas/General/ScientificCatalog.ts`, `System/Sound/`)**: Restored `ScientificArenaRecord`, `ReverbProbeKind`, `getInstalledScientificArenas`, and `ARENA_TAB_DEFINITIONS` alongside `ARENAS_ROOM_CONFIG` and `ArenaSoundTester`, and exposed `resolveReverbProfileKey` on `ProceduralSoundSystem` and `SoundService` so `Acoustic_Lab` and `verify_learn_game_arenas.ts` compile and pass across all 107 installed arenas.
+*   **Opossum Selection Screen Imports (`System/UI/Opossum_Selection_Screen/Main/index.tsx`)**: Aligned `renderDrake2D` and `renderRudy2D` imports with the flattened `Drake_Kone_Reynolds` and `Rudy_Kone-Reynolds` modules without duplicating character renderers.
+
