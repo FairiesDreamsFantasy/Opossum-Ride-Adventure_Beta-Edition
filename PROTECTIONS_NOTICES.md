@@ -501,3 +501,14 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Flow & Timer Integrity (`App.tsx`, `Booting/index.tsx`, `Landing_Page/index.tsx`, `Ads/Interstitial/index.tsx`)**: Reset world/level state to World 1 Level 0 on game exit; stabilized callbacks; cleared boot timer on unmount; included `navigator.onLine === false` in offline detection; upgraded interstitial ad timing to wall-clock `Date.now()` (accurate 30s Skip & 120s auto-advance) with visible `m:ss` countdown and script cleanup on unmount.
 *   **Riders, Opossum Selection & Mobile Parity**: Added `id: "fairy_rider"` to `FAIRY_RIDER` and `isCompactRider: true` to `FEMMY`; returned fresh batch from `AI_State.reset()` and synced initial/reset AI selection to parent so Ride Now stays enabled; synced `onTabChange` when switching AI catalog/prompt views; tightened `orange_ears` compact filter to exclude cream ear colors; added Compact, AI Opossums, and Generate tabs to Mobile Portrait selection with entity confirmation routing.
 *   **Play Area, Insert AI Modal, & Arena Labels**: Eliminated stale `gameLoop` closures for visual mode, chalkboard config, opponent indicators, door announcements, and steering announcements using synced refs; added `onReturnToLandingPage` to `MenuBarComponentProps` and passed `onExitGame` to default `MenuBar`; staged `Insert AI` modal edits in local state and reverted unsaved test mutations on Close; fixed `"AI GENERATED ENVIRONMENT:"` typo in `src/Arena/AI-Generated/index.tsx`.
+
+---
+
+### 41. 32 Unnamed Malicious Wild White Moose Cohort (`Wild_White/`, `v0.1.2 Beta`)
+*   **Character Architecture (`src/Characters/Deer/Moose/Wild_White/`)**: Implemented 32 distinct unnamed wild white malicious moose variants (**16 Cows + 16 Bulls**), protected with `AGENTS.md` shields across every new subdirectory and registered in `System/Registry/Characters/Deer/Moose/Wild_White/`.
+*   **Strict Unnamed & Anatomical Specifications**:
+    *   All 32 strictly maintain `name === ""`, `mooseName === ""`, `isWildMoose === true`, and `isRiddenByMonkey === false` (no personal names, no monkey riders).
+    *   **Common**: White fur coat (`#FFFFFF`) and **10% muzzle tip** from the tip of the snout.
+    *   **Females (16 Cows)**: Strictly **pink 10% muzzle tip** (`#F472B6`), **pink hooves** (`#F472B6`), and **no antlers**.
+    *   **Males (16 Bulls)**: **Brown 10% muzzle tip** (`#6F4E37`), **black hooves** (`#111827`), and **bright cream antlers** (`#FFFDD0`).
+*   **Engine, AI, Audio & Gallery Wiring**: Added heightened malicious lane-intercept AI (`MALICIOUS_WILD_WHITE_MOOSE_AI_PROFILES`), deterministic 32-variant arena rotation in `OpponentAIEngine`, 2D blueprint + 3D perspective rendering (`MooseCharacterModel.WildWhite`), variant biometric mass/acoustic resolution, radar & TTS identification without fake names, and gallery/acoustic previews in `Learn Game Villains`.

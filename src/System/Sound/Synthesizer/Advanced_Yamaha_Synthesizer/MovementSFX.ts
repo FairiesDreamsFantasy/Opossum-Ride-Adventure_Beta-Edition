@@ -20,6 +20,7 @@ import {
   playYamahaFMNode,
   playYamahaGrassSwish
 } from "./FMCore";
+import { getWildWhiteMaliciousMooseById } from "../../../../Characters/Deer/Moose/Wild_White";
 
 const MOOSE_BIOMETRIC_MASS_KG: Record<string, number> = {
   balthazar: 610.0,
@@ -50,9 +51,14 @@ const PIG_GAIT_KINEMATICS: Record<
 };
 
 function resolveMooseMassKg(mooseName: string, mooseType: "Bull" | "Cow"): number {
-  const key = (mooseName || "").trim().toLowerCase();
+  const raw = (mooseName || "").trim();
+  const key = raw.toLowerCase();
   if (key && MOOSE_BIOMETRIC_MASS_KG[key] !== undefined) {
     return MOOSE_BIOMETRIC_MASS_KG[key];
+  }
+  const wildWhiteVariant = getWildWhiteMaliciousMooseById(raw);
+  if (wildWhiteVariant) {
+    return wildWhiteVariant.massKg;
   }
   return mooseType === "Bull" ? 540.0 : 380.0;
 }

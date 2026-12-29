@@ -149,6 +149,9 @@ export interface Opponent {
   monkeyBehavior?: "riding_normally" | "chasing" | "jumping" | "decorating" | "falling" | "surrounding" | "tossed" | "teasing" | "wall_running" | "flight" | "scattered" | "climbing";
   activeBehaviors?: string[];
   isWildMoose?: boolean;
+  wildMooseCohort?: "standard" | "malicious_white";
+  wildWhiteVariantId?: string;
+  isMaliciousMoose?: boolean;
   isAiGeneratedMoose?: boolean;
   isAngelica?: boolean;
   isCleaning?: boolean;

@@ -67,6 +67,22 @@ export const MooseVillainsView: React.FC = () => {
       behavior: "Unpredictably charges transport routes with extreme kinetic force, protesting authority with high-decibel yearling bellows.",
       countermeasure: "Keep high speed and execute precision parabolic jumps over his gold hooves; avoid center confrontation.",
       threat: "Very High"
+    },
+    {
+      id: "wild_white_malicious_bull_cohort",
+      name: "Malicious Wild White Bull Moose (16 Unnamed)",
+      appearance: "Sixteen unmounted, unnamed malicious wild bull moose with pure white coats, brown muzzle tips covering 10% from the tip of the snout, black hooves, and bright cream antlers.",
+      behavior: "Prowl wilderness and outdoor trails without names or monkey riders, rapidly accelerating into high-speed lane-intercepting charges on sight.",
+      countermeasure: "Switch lanes cleanly before contact or execute a well-timed high jump over unmounted wild bulls to flatten and smash them (+100 pts).",
+      threat: "Very High"
+    },
+    {
+      id: "wild_white_malicious_cow_cohort",
+      name: "Malicious Wild White Cow Moose (16 Unnamed)",
+      appearance: "Sixteen unmounted, unnamed malicious wild cow moose with pure white coats, pink muzzle tips covering 10% from the tip of the snout (strictly females only), pink hooves, and no antlers.",
+      behavior: "Relentless unnamed wild cows exhibiting aggressive flanking and rapid lane-switching pursuit when startled near opossum trails.",
+      countermeasure: "Watch for high-agility lane switches and jump above their pink hooves to evade or smash unmounted wild cows cleanly.",
+      threat: "High"
     }
   ];
 

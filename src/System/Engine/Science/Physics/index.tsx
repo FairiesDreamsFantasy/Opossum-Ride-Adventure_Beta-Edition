@@ -950,7 +950,8 @@ export function updateStandardPhysics(
       const deltaHoofZ = Math.abs(opp.z - opp.lastHoofstepZ);
       
       // Resolve hard coding errors: Add individualized rhythm jitter and gait state variations
-      const seed = getDeterministicSeed(opp.mooseName || opp.mooseType);
+      const mooseAcousticKey = opp.mooseName || opp.wildWhiteVariantId || opp.mooseType;
+      const seed = getDeterministicSeed(mooseAcousticKey);
       const uniqueOffset = (seed % 10) / 40; // 0.0 to 0.25 variance based on identity
       let stateBaseStride = RHYTHM_PROFILES.moose.trot;
       if (opp.isCharging || opp.mooseState === "charging" || opp.mooseState === "charging_wildly" || opp.mooseState === "ramming") {
@@ -968,7 +969,7 @@ export function updateStandardPhysics(
         // Refresh variance per stride for organic, non-repetitive pacing
         opp.hoofStrideVariance = Math.random() * 0.5 - 0.25; 
         soundSystemRef.current?.playMooseHoofClick(
-          opp.mooseName,
+          mooseAcousticKey,
           opp.mooseType,
           oppDistance,
           currentLevel.surfaceType
@@ -1014,7 +1015,12 @@ export function updateStandardPhysics(
     
     if (!isMooseFreePlace && oppDistance < 90 && !opp.hasCharged && canSpeakAnimalNarrative() && Math.random() < randomThreshold) {
       opp.hasCharged = true; // Trigger once per opponent encounter
-      const nameStr = opp.mooseName || (opp.mooseType === "Bull" ? "Wild Bull Moose" : "Wild Cow Moose");
+      const isMaliciousWhite = opp.wildMooseCohort === "malicious_white" || opp.isMaliciousMoose;
+      const nameStr = opp.mooseName || (
+        isMaliciousWhite
+          ? `Malicious Wild White ${opp.mooseType} Moose`
+          : (opp.mooseType === "Bull" ? "Wild Bull Moose" : "Wild Cow Moose")
+      );
       const isCave = pidLower === "cave" || pidLower.startsWith("wilderness_cave_");
       const isForest = pidLower.startsWith("forest");
       const isPlain = pidLower.startsWith("plain");
@@ -1171,8 +1177,10 @@ export function updateStandardPhysics(
         const hasRider = !!(opp.monkeyName && opp.monkeyName.trim() !== "");
 
         if (isWild || !hasRider) {
-          speakWords(`Ouch! Trampled by a raw charging wild ${opp.mooseType} Moose!`, true);
-          setStatusMessage(`Dodge charging wild ${opp.mooseType.toLowerCase()} moose!`);
+          const isMaliciousWhite = opp.wildMooseCohort === "malicious_white" || opp.isMaliciousMoose;
+          const wildDesc = isMaliciousWhite ? `malicious wild white ${opp.mooseType} Moose` : `wild ${opp.mooseType} Moose`;
+          speakWords(`Ouch! Trampled by a raw charging ${wildDesc}!`, true);
+          setStatusMessage(`Dodge charging ${wildDesc.toLowerCase()}!`);
         } else if (opp.isCharging) {
           speakWords(`Ouch! Trampled by raw charging ${opp.mooseType} Moose ${opp.mooseName}!`, true);
           setStatusMessage(`Dodge charging ${opp.mooseType.toLowerCase()} moose ${opp.mooseName}!`);

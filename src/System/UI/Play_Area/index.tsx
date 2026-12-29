@@ -594,7 +594,10 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
             crashedMooseCount++;
 
             const isWild = opp.isWildMoose || !opp.mooseName || opp.mooseName.trim() === "";
-            const subject = isWild ? `A charging wild ${opp.mooseType} Moose` : `The charging ${opp.mooseType} Moose ${opp.mooseName}`;
+            const isMaliciousWhite = opp.wildMooseCohort === "malicious_white" || opp.isMaliciousMoose;
+            const subject = isWild
+              ? (isMaliciousWhite ? `A charging malicious wild white ${opp.mooseType} Moose` : `A charging wild ${opp.mooseType} Moose`)
+              : `The charging ${opp.mooseType} Moose ${opp.mooseName}`;
             setTimeout(() => {
               soundSystemRef.current.playMooseVocal("grunt");
               speakAnimalNarrative(`${subject} charged, crashing into ${obstacleAhead.type}.`);
@@ -631,7 +634,11 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
 
             const isBull = opp.mooseType === "Bull";
 
-            const nameStr = opp.isWildMoose ? `An unnamed wild ${opp.mooseType}` : opp.mooseName;
+            const nameStr = opp.isWildMoose
+              ? ((opp.wildMooseCohort === "malicious_white" || opp.isMaliciousMoose)
+                  ? `An unnamed malicious wild white ${opp.mooseType}`
+                  : `An unnamed wild ${opp.mooseType}`)
+              : opp.mooseName;
             const isCave = currentLevelRef.current.placeId === "cave";
             const isForest = currentLevelRef.current.placeId === "forest";
             const isPlain = currentLevelRef.current.placeId === "plain" || currentLevelRef.current.placeId === "plains";
@@ -706,11 +713,13 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
               : "";
 
             const isWild = opp.isWildMoose || !opp.mooseName || opp.mooseName.trim() === "";
+            const isMaliciousWhite = opp.wildMooseCohort === "malicious_white" || opp.isMaliciousMoose;
+            const wildLabel = isMaliciousWhite ? `malicious wild white ${opp.mooseType} Moose` : `wild ${opp.mooseType} Moose`;
             const talkText = isWild
-              ? `Nearby wild ${opp.mooseType} Moose charging. ${actionExplanation}`
+              ? `Nearby ${wildLabel} charging. ${actionExplanation}`
               : `Nearby ${opp.mooseType} Moose ${opp.mooseName} charging. ${actionExplanation}`;
             speakAnimalNarrative(talkText.trim());
-            setStatusMessage(`Moose behavior warning: ${isWild ? `Wild ${opp.mooseType} Moose` : opp.mooseName} status - ${behaviorState.mooseState.toUpperCase()}!`);
+            setStatusMessage(`Moose behavior warning: ${isWild ? (isMaliciousWhite ? `Malicious Wild White ${opp.mooseType} Moose` : `Wild ${opp.mooseType} Moose`) : opp.mooseName} status - ${behaviorState.mooseState.toUpperCase()}!`);
 
             return {
               ...opp,

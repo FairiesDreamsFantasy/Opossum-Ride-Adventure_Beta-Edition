@@ -877,7 +877,7 @@ export class ProceduralSoundSystem {
     const ctx = this.getContext();
     if (!ctx || ctx.state === "suspended") return;
     const dest = this.getSharedDestination(ctx, 0.4);
-    const name = opponent?.mooseName || opponent?.name || "Generic";
+    const name = opponent?.mooseName || opponent?.wildWhiteVariantId || opponent?.name || "Generic";
     const type = opponent?.mooseType || "Cow";
     this.sfx.playMooseVocalForOpponent(ctx, dest, name, type, distance);
   }

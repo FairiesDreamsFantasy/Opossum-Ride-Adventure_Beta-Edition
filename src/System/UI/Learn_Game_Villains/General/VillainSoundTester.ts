@@ -24,6 +24,8 @@ export interface VillainAcousticProfile {
     | "joseph_snort"
     | "charcoal_charge"
     | "tristan_bellow"
+    | "wild_white_bull_charge"
+    | "wild_white_cow_alert"
     | "monkey_screech"
     | "monkey_commander"
     | "banana_bomb"
@@ -76,6 +78,24 @@ export const VILLAIN_ACOUSTIC_PROFILES: Record<string, VillainAcousticProfile> =
     acousticSummary: "128 Hz Yearling Bull Bellow & Polished Gold Hoof Clack",
     buttonLabel: "Hear Tristan Bellow & Gold Hooves",
     synthesisKind: "tristan_bellow"
+  },
+  wild_white_malicious_bull_cohort: {
+    id: "wild_white_malicious_bull_cohort",
+    name: "Unnamed Wild White Bull Moose (16 Variants)",
+    category: "moose",
+    threat: "Very High",
+    acousticSummary: "Ferocious Wild Bull Bellow & Heavy Black-Hoof Charge",
+    buttonLabel: "Hear Wild White Bull Charge & Bellow",
+    synthesisKind: "wild_white_bull_charge"
+  },
+  wild_white_malicious_cow_cohort: {
+    id: "wild_white_malicious_cow_cohort",
+    name: "Unnamed Wild White Cow Moose (16 Variants)",
+    category: "moose",
+    threat: "High",
+    acousticSummary: "Aggressive Wild Cow Warning Call & Fast Pink-Hoof Trot",
+    buttonLabel: "Hear Wild White Cow Alert & Hooves",
+    synthesisKind: "wild_white_cow_alert"
   },
 
   // --- MALICIOUS MONKEYS ---
@@ -517,6 +537,38 @@ export function playVillainAcousticPreview(
         setTimeout(() => {
           tristanSoundSynthesizer.playGoldHoofStep();
         }, 640)
+      );
+      break;
+
+    case "wild_white_bull_charge":
+      // Unnamed Malicious Wild White Bull Moose (16 Variants): Ferocious Bellow + Heavy Black Hooves + Charge Impact
+      SoundService.playMooseDeepBellow(0.94);
+      timers.push(
+        setTimeout(() => {
+          SoundService.playMooseHoofstep("Bull");
+        }, 180)
+      );
+      timers.push(
+        setTimeout(() => {
+          SoundService.playMooseHoofstep("Bull");
+          SoundService.playMooseChargeImpact();
+        }, 430)
+      );
+      break;
+
+    case "wild_white_cow_alert":
+      // Unnamed Malicious Wild White Cow Moose (16 Variants): Aggressive Cow Snort + Fast Cow Call + Cloven Hooves
+      SoundService.playMooseVocal("snorting", "Cow");
+      timers.push(
+        setTimeout(() => {
+          SoundService.playMooseHoofstep("Cow");
+        }, 200)
+      );
+      timers.push(
+        setTimeout(() => {
+          SoundService.playMooseCowCall(1.06);
+          SoundService.playMooseHoofstep("Cow");
+        }, 460)
       );
       break;
 
