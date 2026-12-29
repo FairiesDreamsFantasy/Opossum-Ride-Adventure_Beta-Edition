@@ -520,3 +520,8 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Learn Game Arenas Scientific Catalog & Acoustic Routing (`System/UI/Learn_Game_Arenas/General/ScientificCatalog.ts`, `System/Sound/`)**: Restored `ScientificArenaRecord`, `ReverbProbeKind`, `getInstalledScientificArenas`, and `ARENA_TAB_DEFINITIONS` alongside `ARENAS_ROOM_CONFIG` and `ArenaSoundTester`, and exposed `resolveReverbProfileKey` on `ProceduralSoundSystem` and `SoundService` so `Acoustic_Lab` and `verify_learn_game_arenas.ts` compile and pass across all 107 installed arenas.
 *   **Opossum Selection Screen Imports (`System/UI/Opossum_Selection_Screen/Main/index.tsx`)**: Aligned `renderDrake2D` and `renderRudy2D` imports with the flattened `Drake_Kone_Reynolds` and `Rudy_Kone-Reynolds` modules without duplicating character renderers.
 
+---
+
+### 43. Root `AGENTS.md` Consolidation Cleanup (`v0.1.2 Beta`)
+*   **Redundant Subdirectory Cleanup**: Removed 530 redundant subdirectory `AGENTS.md` files across `src/`, `scripts/`, and `public/Assets/` to eliminate repository bloat while preserving the root `/AGENTS.md` mandate covering `.` and all subdirectories.
+

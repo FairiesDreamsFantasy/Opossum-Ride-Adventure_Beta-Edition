@@ -722,3 +722,8 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Learn Game Arenas & Sound (`System/UI/Learn_Game_Arenas/General/`, `System/Sound/`)**: Added `ScientificCatalog.ts` re-exported from `General/index.tsx` (`ScientificArenaRecord`, `ReverbProbeKind`, `getInstalledScientificArenas`, `ARENA_TAB_DEFINITIONS`) and exposed `resolveReverbProfileKey` on `ProceduralSoundSystem` and `SoundService` (`ALL_LEARN_GAME_ARENAS_TESTS_PASSED` across 107 installed arenas).
 - **Opossum Selection (`System/UI/Opossum_Selection_Screen/Main/index.tsx`)**: Updated `renderDrake2D` and `renderRudy2D` imports to resolve directly from flattened `Drake_Kone_Reynolds` and `Rudy_Kone-Reynolds` modules; verified 0 missing imports across 4,858 files, 0 shadow file stems, `tsc --noEmit` exit 0, and Vite production build success.
 
+---
+
+## 45. Root `AGENTS.md` Consolidation (`v0.1.2 Beta`)
+- Removed 530 redundant subdirectory `AGENTS.md` files (`src/`, `scripts/`, `public/Assets/`) to eliminate codebase bloat while preserving root `/AGENTS.md`.
+
