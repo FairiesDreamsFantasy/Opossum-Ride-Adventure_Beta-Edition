@@ -17,3 +17,5 @@ export const SimulatedGoldMineArena = {
   frameColor: "#7c2d12",
   groundColor: "#1c1917"
 };
+
+export * from "./Description";

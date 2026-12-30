@@ -99,6 +99,7 @@ function checkoutMissingFromRef(refName, useTempIndex) {
       .split('\0')
       .filter((relPath) => {
         if (relPath.length === 0) return false;
+        if (relPath !== 'AGENTS.md' && path.posix.basename(relPath) === 'AGENTS.md') return false;
         if (SHADOW_ARCHIVES.has(relPath)) return false;
         if (useTempIndex && (relPath.startsWith('dist/') || relPath.startsWith('public/assets/'))) return false;
         return !fs.existsSync(path.join(ROOT_DIR, relPath));

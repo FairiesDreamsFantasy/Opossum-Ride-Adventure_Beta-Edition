@@ -47,3 +47,5 @@ export {
 };
 
 export default PlainArena;
+
+export * from "./Description";

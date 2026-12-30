@@ -727,3 +727,10 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ## 45. Root `AGENTS.md` Consolidation (`v0.1.2 Beta`)
 - Removed 530 redundant subdirectory `AGENTS.md` files (`src/`, `scripts/`, `public/Assets/`) to eliminate codebase bloat while preserving root `/AGENTS.md`.
 
+---
+
+## 46. Post-Wake-Up Import, Arena Description & Vite Dev Server Fix (`v0.1.2 Beta`)
+- **Moose Imports**: Pointed `drawBalthazar3D`, `drawBalthazarPolygons`, `BalthazarMooseGeneral`, and `tristanSoundSynthesizer` imports in `Moose/index.ts`, `Registry/Characters/Moose/Balthazar`, and `VillainSoundTester.ts` directly to flattened `Balthazar` and `Tristan` modules.
+- **Arena Re-Exports**: Added `export * from "./Description";` to all 18 Arena `index.tsx` modules (`Garden`, 5 Garden sub-arenas, `The_Grand_Orchard`, `Cave`, 4 `Wilderness` arenas, `Farm`, and 5 `Simulated_*_Mine` arenas).
+- **Vite & Sentinel**: Set `optimizeDeps.entries: ["index.html"]` in `vite.config.ts` and excluded non-root `AGENTS.md` files from `checkoutMissingFromRef` in `scripts/server-sentinel.js`; cleared 13 restored subdirectory `AGENTS.md` files so only root `AGENTS.md` remains.
+

@@ -525,3 +525,10 @@ To protect the standardization of the accessibility system, the following mandat
 ### 43. Root `AGENTS.md` Consolidation Cleanup (`v0.1.2 Beta`)
 *   **Redundant Subdirectory Cleanup**: Removed 530 redundant subdirectory `AGENTS.md` files across `src/`, `scripts/`, and `public/Assets/` to eliminate repository bloat while preserving the root `/AGENTS.md` mandate covering `.` and all subdirectories.
 
+---
+
+### 44. Post-Wake-Up Import, Arena Description & Vite Dev Server Recovery (`v0.1.2 Beta`)
+*   **Flattened Moose Subpath Resolution**: Updated `Characters/Deer/Moose/index.ts`, `System/Registry/Characters/Moose/Balthazar/index.tsx`, and `System/UI/Learn_Game_Villains/General/VillainSoundTester.ts` to import `drawBalthazar3D`, `drawBalthazarPolygons`, `BalthazarMooseGeneral`, and `tristanSoundSynthesizer` directly from their flattened `Balthazar` and `Tristan` modules.
+*   **Arena Description Barrel Re-Exports**: Added `export * from "./Description";` across all 18 Arena entry files (`Garden`, `Zen_Stone_Garden`, `Botanical_Maze`, `Butterfly_Sanctuary`, `Orchid_Glasshouse`, `Edible_Berry_Garden`, `The_Grand_Orchard`, `Cave`, `Desert`, `Forest`, `Mountains`, `Plain`, `Farm`, and the 5 `Simulated_*_Mine` arenas) so `System/Registry/Arena/*` and `System/Registry/Description/Arenas/` resolve cleanly.
+*   **Vite & Sentinel Hardening (`vite.config.ts`, `scripts/server-sentinel.js`)**: Scoped `optimizeDeps.entries` to `["index.html"]` so Vite skips static `public/Assets/**/index.html` bundles during dependency pre-bundling, and updated `scripts/server-sentinel.js` to skip restoring redundant subdirectory `AGENTS.md` files while keeping root `/AGENTS.md` intact.
+

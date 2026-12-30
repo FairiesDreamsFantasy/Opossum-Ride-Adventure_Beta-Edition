@@ -10,3 +10,5 @@ export const ZenStoneGardenSubArena = {
   "surfaceType": "finely raked quartz sand",
   "footstepSound": "dry sand shifting"
 };
+
+export * from "./Description";

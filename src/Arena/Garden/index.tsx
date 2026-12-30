@@ -17,3 +17,5 @@ export const GardenArena = {
   "frameColor": "#166534",
   "fireflyColor": "#4ade80"
 };
+
+export * from "./Description";

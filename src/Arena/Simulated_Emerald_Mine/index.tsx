@@ -17,3 +17,5 @@ export const SimulatedEmeraldMineArena = {
   frameColor: "#7c2d12",
   groundColor: "#022c22"
 };
+
+export * from "./Description";

@@ -10,3 +10,5 @@ export const BotanicalMazeSubArena = {
   "surfaceType": "compacted dirt and grass",
   "footstepSound": "muffled grass trot"
 };
+
+export * from "./Description";

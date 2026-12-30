@@ -10,3 +10,5 @@ export const ButterflySanctuarySubArena = {
   "surfaceType": "mulched moist pathways",
   "footstepSound": "soft mossy padding"
 };
+
+export * from "./Description";

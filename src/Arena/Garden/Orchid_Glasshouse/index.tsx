@@ -10,3 +10,5 @@ export const OrchidGlasshouseSubArena = {
   "surfaceType": "polished limestone tiles",
   "footstepSound": "sharp echoing clicks"
 };
+
+export * from "./Description";

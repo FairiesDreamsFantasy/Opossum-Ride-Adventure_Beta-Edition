@@ -3,8 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import BalthazarMoose from "../../../../../Characters/Deer/Moose/Balthazar";
-import { BalthazarMooseGeneral } from "../../../../../Characters/Deer/Moose/Balthazar/General";
+import BalthazarMoose, { BalthazarMooseGeneral } from "../../../../../Characters/Deer/Moose/Balthazar";
 
 /**
  * System Registry entry for Balthazar the Gold Moose Villain.

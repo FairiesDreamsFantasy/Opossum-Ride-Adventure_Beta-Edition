@@ -8,3 +8,5 @@ import { TheGrandOrchardArena } from "./General";
 export const TheGrandOrchardSubArena = {
   ...TheGrandOrchardArena
 };
+
+export * from "./Description";

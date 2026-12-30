@@ -47,3 +47,5 @@ export {
 };
 
 export default MountainsArena;
+
+export * from "./Description";

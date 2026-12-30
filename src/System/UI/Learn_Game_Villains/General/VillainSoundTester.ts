@@ -10,7 +10,7 @@
 
 import { SoundService } from "../../../Sound";
 import { getSharedAudioContext } from "../../../Sound/TTS";
-import { tristanSoundSynthesizer } from "../../../../Characters/Deer/Moose/Tristan/Sound/Synthesizer";
+import { tristanSoundSynthesizer } from "../../../../Characters/Deer/Moose/Tristan";
 
 export interface VillainAcousticProfile {
   id: string;

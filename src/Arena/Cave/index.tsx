@@ -28,3 +28,5 @@ export const CaveArena = {
 
 export { RastaCave, RainbowTileCave };
 export default CaveArena;
+
+export * from "./Description";

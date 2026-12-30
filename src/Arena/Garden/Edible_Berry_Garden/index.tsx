@@ -12,3 +12,5 @@ export const EdibleBerryGardenArena = {
   colorBase: "#15803d",
   ambientNoise: "gentle breeze with buzzing honeybees"
 };
+
+export * from "./Description";

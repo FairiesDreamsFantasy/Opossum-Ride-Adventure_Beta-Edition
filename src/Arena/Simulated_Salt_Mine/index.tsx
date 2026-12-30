@@ -17,3 +17,5 @@ export const SimulatedSaltMineArena = {
   frameColor: "#7c2d12",
   groundColor: "#cbd5e1"
 };
+
+export * from "./Description";

@@ -36,3 +36,5 @@ export {
   CattleFarmSubArena,
   HorseFarmSubArena
 };
+
+export * from "./Description";

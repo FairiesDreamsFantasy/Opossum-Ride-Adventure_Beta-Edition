@@ -25,6 +25,7 @@ export default defineConfig({
     hmr: false
   },
   optimizeDeps: {
+    entries: ["index.html"],
     include: [
       "react",
       "react/jsx-runtime",

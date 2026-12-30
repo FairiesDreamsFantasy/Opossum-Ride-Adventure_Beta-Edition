@@ -17,3 +17,5 @@ export const SimulatedDiamondMineArena = {
   frameColor: "#7c2d12",
   groundColor: "#0f172a"
 };
+
+export * from "./Description";

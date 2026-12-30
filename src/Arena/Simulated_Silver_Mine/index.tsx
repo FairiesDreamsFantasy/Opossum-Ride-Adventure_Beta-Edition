@@ -12,3 +12,5 @@ export const SimulatedSilverMineArena = {
   colorBase: "#94a3b8",
   ambientNoise: "soft silver ringing resonance"
 };
+
+export * from "./Description";

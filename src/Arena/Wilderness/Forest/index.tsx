@@ -46,3 +46,5 @@ export {
 };
 
 export default ForestArena;
+
+export * from "./Description";

@@ -47,3 +47,5 @@ export {
 };
 
 export default DesertArena;
+
+export * from "./Description";
