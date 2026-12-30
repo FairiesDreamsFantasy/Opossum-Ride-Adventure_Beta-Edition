@@ -199,7 +199,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
       return `${registry.archiveRegistry.hostedBetaBaseUrl}/${fileName}`;
     }
     const separator = relativeUrl.includes("?") ? "&" : "?";
-    return `${relativeUrl}${separator}v=${encodeURIComponent(VersionRegistry.current)}&fmt=2`;
+    return `${relativeUrl}${separator}v=${encodeURIComponent(VersionRegistry.current)}&fmt=3`;
   };
 
   const handleArchiveDownload = async (

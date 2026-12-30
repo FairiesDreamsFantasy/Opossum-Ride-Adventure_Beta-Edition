@@ -19,6 +19,9 @@ import path from 'path';
 import zlib from 'zlib';
 import crypto from 'crypto';
 import { execFileSync } from 'child_process';
+import { build as viteBuild } from 'vite';
+import react from '@vitejs/plugin-react';
+import tailwindcss from '@tailwindcss/vite';
 
 const ROOT_DIR = process.cwd();
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
@@ -27,7 +30,7 @@ const READY_BUNDLE_ROOT = 'Beta_Edition_Of_Opossum_Ride_Adventure';
 const AD_FREE_SOURCE_ZIP = 'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip';
 const AD_FREE_SOURCE_ROOT = 'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source';
 const MANIFEST_PATH = path.join(DIST_DIR, '.beta-bundles-manifest.json');
-const ARCHIVE_FORMAT_VERSION = 2;
+const ARCHIVE_FORMAT_VERSION = 3;
 
 const ARGS = new Set(process.argv.slice(2));
 const READY_ONLY = ARGS.has('--ready-only');
@@ -537,6 +540,123 @@ function runViteBuild(adFree, outDir) {
   runCommand(nodeCmd, ['sync-build-assets.js'], outDir ? { BUILD_OUT_DIR: outDir } : {});
 }
 
+async function runOfflineBundleBuild(outDir) {
+  await viteBuild({
+    configFile: false,
+    mode: 'production',
+    root: ROOT_DIR,
+    base: './',
+    publicDir: 'public',
+    define: {
+      'process.env.NODE_ENV': JSON.stringify('production'),
+      __OPOSSUM_AD_FREE_BUILD__: JSON.stringify(true)
+    },
+    plugins: [react(), tailwindcss()],
+    resolve: {
+      dedupe: ['react', 'react-dom']
+    },
+    build: {
+      outDir,
+      assetsDir: 'Assets',
+      emptyOutDir: true,
+      cssCodeSplit: false,
+      modulePreload: false,
+      chunkSizeWarningLimit: 5000,
+      rollupOptions: {
+        input: path.join(ROOT_DIR, 'index.html'),
+        output: {
+          format: 'iife',
+          name: 'OpossumRideAdventure',
+          inlineDynamicImports: true,
+          entryFileNames: 'Assets/JS/index.js',
+          assetFileNames: (assetInfo) => {
+            const assetName = (assetInfo.names && assetInfo.names[0]) || assetInfo.name || '';
+            if (/\.css$/i.test(assetName)) {
+              return 'Assets/CSS/index.css';
+            }
+            if (/\.(png|jpe?g|gif|svg|webp|ico|avif)$/i.test(assetName)) {
+              return 'Assets/Images/[name].[ext]';
+            }
+            if (/\.(mp3|wav|ogg|m4a|flac)$/i.test(assetName)) {
+              return 'Assets/Audio/[name].[ext]';
+            }
+            if (/\.(woff2?|ttf|otf|eot)$/i.test(assetName)) {
+              return 'Assets/Fonts/[name].[ext]';
+            }
+            return 'Assets/[name].[ext]';
+          }
+        }
+      }
+    }
+  });
+
+  runCommand(process.execPath, ['sync-build-assets.js'], { BUILD_OUT_DIR: outDir });
+
+  // Rewrite packaged index.html for direct file:// playback (no ES module CORS, no crossorigin, no modulepreload)
+  const packagedIndexPath = path.join(outDir, 'index.html');
+  if (!fs.existsSync(packagedIndexPath)) {
+    throw new Error(`Offline bundle build did not emit ${packagedIndexPath}`);
+  }
+
+  let indexHtml = fs.readFileSync(packagedIndexPath, 'utf8');
+  indexHtml = indexHtml.replace(/<meta\s+charset=["']utf8["']\s*\/?>/i, '<meta charset="utf-8" />');
+  indexHtml = indexHtml.replace(/\s*<link\s+rel=["']icon["'][^>]*href=["']\/vite\.svg["'][^>]*\/?>/gi, '');
+  indexHtml = indexHtml.replace(/\s*<link\s+rel=["']modulepreload["'][^>]*\/?>/gi, '');
+
+  // Convert stylesheet link(s) to remove crossorigin attribute (blocks file:// origin 'null' in Chrome OS)
+  indexHtml = indexHtml.replace(
+    /<link\b([^>]*\brel=["']stylesheet["'][^>]*?)>/gi,
+    (_m, attrs) => `<link${attrs.replace(/\s+crossorigin(?:=["'][^"']*["'])?/gi, '')}>`
+  );
+
+  // Move and convert the ES module entry script to a classic deferred script at the end of <body>
+  const scriptTags = [];
+  indexHtml = indexHtml.replace(
+    /<script\b([^>]*\bsrc=["']([^"']+)["'][^>]*?)>\s*<\/script>/gi,
+    (_m, attrs, src) => {
+      const cleanedAttrs = attrs
+        .replace(/\s+type=["']module["']/gi, '')
+        .replace(/\s+crossorigin(?:=["'][^"']*["'])?/gi, '');
+      const tag = `<script defer${cleanedAttrs}></script>`;
+      if (src.includes('Assets/JS/index.js')) {
+        scriptTags.push(tag);
+        return '';
+      }
+      return tag;
+    }
+  );
+
+  if (scriptTags.length > 0) {
+    indexHtml = indexHtml.replace(/<\/body>/i, `    ${scriptTags.join('\n    ')}\n  </body>`);
+  }
+
+  // Strip query string cache-buster from local file:// script/style refs (safe on both file:// and HTTP)
+  // Actually keep them clean so file:// paths resolve cleanly across strict local viewers.
+  indexHtml = indexHtml.replace(/(\.\/Assets\/(?:JS|CSS)\/[^"'?]+)\?[^"']*/gi, '$1');
+
+  if (/\btype=["']module["']/i.test(indexHtml)) {
+    throw new Error('Offline bundle index.html still contains type="module" (blocked on file://).');
+  }
+  if (/\bcrossorigin\b/i.test(indexHtml)) {
+    throw new Error('Offline bundle index.html still contains crossorigin (blocked on file://).');
+  }
+  if (/\brel=["']modulepreload["']/i.test(indexHtml)) {
+    throw new Error('Offline bundle index.html still contains modulepreload (blocked on file://).');
+  }
+
+  fs.writeFileSync(packagedIndexPath, indexHtml, 'utf8');
+
+  // Verify the compiled IIFE bundle contains no top-level ESM syntax or import.meta references
+  const bundleJsPath = path.join(outDir, 'Assets/JS/index.js');
+  if (!fs.existsSync(bundleJsPath)) {
+    throw new Error(`Offline bundle missing compiled script: ${bundleJsPath}`);
+  }
+  const bundleCode = fs.readFileSync(bundleJsPath, 'utf8');
+  if (/\bimport\.meta\b/.test(bundleCode)) {
+    throw new Error('Offline IIFE bundle contains import.meta which fails in classic <script> tags.');
+  }
+}
+
 function readExistingManifest() {
   try {
     if (fs.existsSync(MANIFEST_PATH)) {
@@ -562,7 +682,7 @@ function promoteZipAtomic(srcTmpPath, destPath) {
   fs.renameSync(staged, destPath);
 }
 
-function main() {
+async function main() {
   const tempArchiveDir = path.join(ROOT_DIR, `.tmp_beta_archives_${process.pid}`);
   fs.rmSync(tempArchiveDir, { recursive: true, force: true });
   fs.mkdirSync(tempArchiveDir, { recursive: true });
@@ -582,18 +702,9 @@ function main() {
 
   try {
     if (!SOURCE_ONLY) {
-      console.log('📦 [Beta Packager] Compiling Ready-To-Play Ad-Free Offline Bundle (VITE_AD_FREE=true)...');
+      console.log('📦 [Beta Packager] Compiling Ready-To-Play Ad-Free Offline Bundle (classic IIFE for file:// + VITE_AD_FREE=true)...');
       const adFreeOutDir = path.join(tempArchiveDir, 'ad_free_dist');
-      runViteBuild(true, adFreeOutDir);
-
-      // Defensively normalize packaged index.html (UTF-8 charset & remove missing root-absolute /vite.svg ref)
-      const packagedIndexPath = path.join(adFreeOutDir, 'index.html');
-      if (fs.existsSync(packagedIndexPath)) {
-        let indexHtml = fs.readFileSync(packagedIndexPath, 'utf8');
-        indexHtml = indexHtml.replace(/<meta\s+charset=["']utf8["']\s*\/?>/i, '<meta charset="utf-8" />');
-        indexHtml = indexHtml.replace(/\s*<link\s+rel=["']icon["'][^>]*href=["']\/vite\.svg["'][^>]*\/?>/i, '');
-        fs.writeFileSync(packagedIndexPath, indexHtml, 'utf8');
-      }
+      await runOfflineBundleBuild(adFreeOutDir);
 
       const readyFiles = collectFiles(adFreeOutDir, READY_BUNDLE_ROOT, {
         excludeExtensions: new Set(['.zip'])
@@ -674,5 +785,8 @@ function main() {
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
-  main();
+  main().catch((err) => {
+    console.error('❌ [Beta Packager] Build failed:', err);
+    process.exit(1);
+  });
 }
