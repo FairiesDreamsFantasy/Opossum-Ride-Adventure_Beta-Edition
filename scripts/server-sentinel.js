@@ -8,19 +8,138 @@
  */
 
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import crypto from 'crypto';
 import { execFileSync } from 'child_process';
 
 const ROOT_DIR = process.cwd();
-const REPO_URL = 'https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure_Beta-Edition.git';
-const UPSTREAM_FALLBACK_URL = 'https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure.git';
+const AUDIT_ONLY = process.argv.includes('--audit') || process.argv.includes('--check-only');
+const REPO_URL = process.env.OPOSSUM_REPO_URL || 'https://github.com/FairiesDreamsFantasy/Opossum-Ride-Adventure_Beta-Edition.git';
+// Full 11,468-file (5,914 functional src/) historical snapshot inside the exact same connected Beta Edition repository
+const FULL_HISTORY_FALLBACK_COMMIT = process.env.OPOSSUM_FALLBACK_COMMIT || 'be147b6646bb0fc9cb8bdced0a8575070d0b9b80';
 const SHADOW_ARCHIVES = new Set(['opossum-ride-adventure.zip']);
 const OFFICIAL_BETA_ARCHIVES = new Set([
   'Beta_Edition_Of_Opossum_Ride_Adventure.zip',
   'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip'
 ]);
+const MIN_EXPECTED_SRC_FILES = 4800;
+const FLATTENED_GEMINI_SUBSYSTEMS = [
+  'src/System/AI/External/Gemini/Arenas',
+  'src/System/AI/External/Gemini/Building_Blocks',
+  'src/System/AI/External/Gemini/Category/Accessibility',
+  'src/System/AI/External/Gemini/Ceiling',
+  'src/System/AI/External/Gemini/Characters',
+  'src/System/AI/External/Gemini/Doors',
+  'src/System/AI/External/Gemini/Elevators',
+  'src/System/AI/External/Gemini/Flooring',
+  'src/System/AI/External/Gemini/Input',
+  'src/System/AI/External/Gemini/Items',
+  'src/System/AI/External/Gemini/Obstacles',
+  'src/System/AI/External/Gemini/Ramps_and_Stairways',
+  'src/System/AI/External/Gemini/Registry',
+  'src/System/AI/External/Gemini/Sound',
+  'src/System/AI/External/Gemini/UI',
+  'src/System/AI/External/Gemini/Visuals',
+  'src/System/AI/External/Gemini/Walls_and_Barriers',
+  'src/System/AI/External/Gemini/Windows',
+  'src/System/AI/External/Gemini/World'
+];
 
-console.log('⚡ [Sentinel] Running pre-flight dev server integrity check...');
+function isOrphanedInsideFlattenedGemini(relPath) {
+  const posixRel = relPath.replace(/\\/g, '/');
+  for (const sub of FLATTENED_GEMINI_SUBSYSTEMS) {
+    if (!posixRel.startsWith(sub + '/')) continue;
+    const subRel = posixRel.slice(sub.length + 1);
+    // Keep top-level files directly inside the flattened subsystem root (index.ts(x) and single native kernels)
+    if (!subRel.includes('/')) return false;
+    // Skip nested orphans only when the flattened parent entry already exists on disk
+    const hasParent =
+      fs.existsSync(path.join(ROOT_DIR, sub, 'index.tsx')) ||
+      fs.existsSync(path.join(ROOT_DIR, sub, 'index.ts'));
+    if (hasParent) return true;
+  }
+  return false;
+}
+const SCRIPT_EXT_RE = /\.(ts|tsx|js|jsx)$/i;
+const LOCK_ID = crypto.createHash('sha1').update(ROOT_DIR).digest('hex').slice(0, 12);
+const LOCK_PATH = path.join(os.tmpdir(), `opossum-sentinel-${LOCK_ID}.lock`);
+const LOCK_TIMEOUT_MS = 45000;
+const STALE_LOCK_MS = 45000;
+const SLEEP_BUF = new Int32Array(new SharedArrayBuffer(4));
+
+function sleepMs(ms) {
+  Atomics.wait(SLEEP_BUF, 0, 0, ms);
+}
+
+function normalizeGitUrl(url) {
+  return String(url || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\/www\./, 'https://')
+    .replace(/\/+$/, '');
+}
+
+function isProcessAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch (err) {
+    return Boolean(err && err.code === 'EPERM');
+  }
+}
+
+function releaseSentinelLock() {
+  try {
+    if (!fs.existsSync(LOCK_PATH)) return;
+    const raw = fs.readFileSync(LOCK_PATH, 'utf8');
+    const parsed = JSON.parse(raw);
+    if (parsed && parsed.pid === process.pid) {
+      fs.rmSync(LOCK_PATH, { force: true });
+    }
+  } catch {
+    // Lock already released or concurrently cleaned
+  }
+}
+
+function acquireSentinelLock() {
+  const deadline = Date.now() + LOCK_TIMEOUT_MS;
+  let loggedWait = false;
+  while (Date.now() < deadline) {
+    try {
+      const fd = fs.openSync(LOCK_PATH, 'wx');
+      const payload = JSON.stringify({ pid: process.pid, ts: Date.now(), root: ROOT_DIR });
+      fs.writeFileSync(fd, payload, 'utf8');
+      fs.closeSync(fd);
+      return true;
+    } catch (err) {
+      if (!err || err.code !== 'EEXIST') {
+        throw err;
+      }
+      try {
+        const raw = fs.readFileSync(LOCK_PATH, 'utf8');
+        const info = JSON.parse(raw);
+        const ageMs = Date.now() - Number(info?.ts || 0);
+        if (!isProcessAlive(Number(info?.pid)) || ageMs > STALE_LOCK_MS) {
+          fs.rmSync(LOCK_PATH, { force: true });
+          continue;
+        }
+      } catch {
+        // Lock file may be mid-write or concurrently removed
+      }
+      if (!loggedWait) {
+        console.log('⏳ [Sentinel] Another boot check is running; waiting for lock...');
+        loggedWait = true;
+      }
+      sleepMs(150);
+    }
+  }
+  console.warn('⚠️ [Sentinel] Timed out waiting for concurrent boot lock; continuing.');
+  return false;
+}
+
+console.log(`⚡ [Sentinel] Running pre-flight dev server integrity check${AUDIT_ONLY ? ' (audit mode)' : ''}...`);
 
 // 1. Purge rogue shadow archives (.zip) across root, public/, and dist/, while preserving official Beta download bundles
 function degasShadowArchives(targetDir) {
@@ -34,8 +153,12 @@ function degasShadowArchives(targetDir) {
           continue;
         }
         if (SHADOW_ARCHIVES.has(entry.name.toLowerCase())) {
-          fs.rmSync(fullPath, { force: true });
-          console.log(`🧹 [Sentinel] Degassed shadow archive: ${path.relative(ROOT_DIR, fullPath)}`);
+          if (AUDIT_ONLY) {
+            console.warn(`⚠️ [Sentinel][Audit] Shadow archive present: ${path.relative(ROOT_DIR, fullPath)}`);
+          } else {
+            fs.rmSync(fullPath, { force: true });
+            console.log(`🧹 [Sentinel] Degassed shadow archive: ${path.relative(ROOT_DIR, fullPath)}`);
+          }
         }
       }
     }
@@ -50,8 +173,12 @@ degasShadowArchives(path.join(ROOT_DIR, 'dist'));
 
 const lowercaseDistAssets = path.join(ROOT_DIR, 'dist', 'assets');
 if (fs.existsSync(lowercaseDistAssets) && fs.existsSync(path.join(ROOT_DIR, 'dist', 'Assets'))) {
-  fs.rmSync(lowercaseDistAssets, { recursive: true, force: true });
-  console.log('🧹 [Sentinel] Removed lowercase shadow directory: dist/assets');
+  if (AUDIT_ONLY) {
+    console.warn('⚠️ [Sentinel][Audit] Lowercase shadow directory present: dist/assets');
+  } else {
+    fs.rmSync(lowercaseDistAssets, { recursive: true, force: true });
+    console.log('🧹 [Sentinel] Removed lowercase shadow directory: dist/assets');
+  }
 }
 
 // 2. Detect container wake-up truncation across critical source modules
@@ -77,12 +204,70 @@ function findMissingCriticalPaths() {
   return CRITICAL_SOURCE_PATHS.filter((relPath) => !fs.existsSync(path.join(ROOT_DIR, relPath)));
 }
 
-function checkoutMissingFromRef(refName, useTempIndex) {
-  const tmpIndex = path.join(ROOT_DIR, '.git', 'tmp_restore_index');
-  const execEnv = useTempIndex ? { ...process.env, GIT_INDEX_FILE: tmpIndex } : process.env;
+function inspectSrcIntegrity() {
+  const srcRoot = path.join(ROOT_DIR, 'src');
+  if (!fs.existsSync(srcRoot)) {
+    return { functionalFiles: 0, duplicateStems: [] };
+  }
+
+  let functionalFiles = 0;
+  const duplicateStems = [];
+
+  function walk(dir) {
+    const byStem = new Map();
+    let entries;
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+
+    for (const entry of entries) {
+      const fullPath = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        walk(fullPath);
+      } else if (entry.isFile() && entry.name !== 'AGENTS.md') {
+        functionalFiles++;
+        if (SCRIPT_EXT_RE.test(entry.name) && !/\.d\.ts$/i.test(entry.name)) {
+          const stem = entry.name.replace(SCRIPT_EXT_RE, '');
+          if (!byStem.has(stem)) byStem.set(stem, []);
+          byStem.get(stem).push(entry.name);
+        }
+      }
+    }
+
+    for (const [stem, files] of byStem.entries()) {
+      if (files.length > 1) {
+        const relDir = path.relative(ROOT_DIR, dir).replace(/\\/g, '/');
+        duplicateStems.push(`${relDir}/${stem}.[${files.map((f) => path.extname(f).slice(1)).join('|')}]`);
+      }
+    }
+  }
+
+  walk(srcRoot);
+  return { functionalFiles, duplicateStems };
+}
+
+function hasShadowStemOnDisk(relPath) {
+  const ext = path.extname(relPath);
+  if (!SCRIPT_EXT_RE.test(ext) || /\.d\.ts$/i.test(relPath)) return false;
+  const dir = path.join(ROOT_DIR, path.dirname(relPath));
+  const stem = path.basename(relPath, ext);
+  for (const candidateExt of ['.ts', '.tsx', '.js', '.jsx']) {
+    if (candidateExt.toLowerCase() === ext.toLowerCase()) continue;
+    if (fs.existsSync(path.join(dir, stem + candidateExt))) {
+      return true;
+    }
+  }
+  return false;
+}
+
+function checkoutMissingFromRef(refName, isFallbackSource) {
+  const tmpIndex = path.join(ROOT_DIR, '.git', `tmp_restore_index_${process.pid}`);
+  const execEnv = { ...process.env, GIT_INDEX_FILE: tmpIndex };
 
   try {
-    if (useTempIndex && fs.existsSync(tmpIndex)) {
+    if (fs.existsSync(tmpIndex)) {
       fs.unlinkSync(tmpIndex);
     }
 
@@ -99,10 +284,19 @@ function checkoutMissingFromRef(refName, useTempIndex) {
       .split('\0')
       .filter((relPath) => {
         if (relPath.length === 0) return false;
+        const lowerRel = relPath.toLowerCase();
+        // Never allow recovery to override the live Sentinel script itself
+        if (lowerRel === 'scripts/server-sentinel.js') return false;
+        // Enforce root-only AGENTS.md policy on wake-up recovery
         if (relPath !== 'AGENTS.md' && path.posix.basename(relPath) === 'AGENTS.md') return false;
-        if (SHADOW_ARCHIVES.has(relPath)) return false;
-        if (useTempIndex && (relPath.startsWith('dist/') || relPath.startsWith('public/assets/'))) return false;
-        return !fs.existsSync(path.join(ROOT_DIR, relPath));
+        if (SHADOW_ARCHIVES.has(path.posix.basename(lowerRel))) return false;
+        if (isFallbackSource && (lowerRel.startsWith('dist/') || lowerRel.startsWith('public/assets/'))) return false;
+        // Never re-introduce orphaned nested duplicates inside already-flattened Gemini subsystems
+        if (isFallbackSource && isOrphanedInsideFlattenedGemini(relPath)) return false;
+        if (fs.existsSync(path.join(ROOT_DIR, relPath))) return false;
+        // Enforce anti-shadow stem invariant during recovery
+        if (hasShadowStemOnDisk(relPath)) return false;
+        return true;
       });
 
     const chunkSize = 1000;
@@ -119,10 +313,20 @@ function checkoutMissingFromRef(refName, useTempIndex) {
 
     return missingPaths.length;
   } finally {
-    if (useTempIndex && fs.existsSync(tmpIndex)) {
+    if (fs.existsSync(tmpIndex)) {
       fs.unlinkSync(tmpIndex);
     }
   }
+}
+
+function needsWorkspaceRecovery() {
+  const missingCritical = findMissingCriticalPaths();
+  const srcStats = inspectSrcIntegrity();
+  return {
+    missingCritical,
+    srcStats,
+    truncated: missingCritical.length > 0 || srcStats.functionalFiles < MIN_EXPECTED_SRC_FILES
+  };
 }
 
 function restoreMissingFilesNonDestructively() {
@@ -141,8 +345,9 @@ function restoreMissingFilesNonDestructively() {
     try {
       const existingUrl = execFileSync('git', ['remote', 'get-url', 'origin'], { cwd: ROOT_DIR, encoding: 'utf8', stdio: 'pipe' }).trim();
       hasOrigin = existingUrl.length > 0;
-      if (existingUrl !== REPO_URL) {
+      if (hasOrigin && normalizeGitUrl(existingUrl) !== normalizeGitUrl(REPO_URL)) {
         execFileSync('git', ['remote', 'set-url', 'origin', REPO_URL], { cwd: ROOT_DIR, stdio: 'pipe' });
+        console.log(`🔄 [Sentinel] Aligned origin URL to primary Beta Edition repo: ${REPO_URL}`);
       }
     } catch {
       hasOrigin = false;
@@ -167,18 +372,33 @@ function restoreMissingFilesNonDestructively() {
       restoredTotal += restoredFromOrigin;
     }
 
-    // Fallback to upstream canonical repository if origin/main itself had a truncated tree
-    if (findMissingCriticalPaths().length > 0) {
-      console.warn('🔄 [Sentinel] origin/main is missing critical source paths; fetching full upstream tree non-destructively...');
-      execFileSync('git', ['fetch', '--depth', '1', UPSTREAM_FALLBACK_URL, 'main'], {
-        cwd: ROOT_DIR,
-        stdio: 'pipe',
-        timeout: 60000
-      });
-      const restoredFromUpstream = checkoutMissingFromRef('FETCH_HEAD', true);
-      if (restoredFromUpstream > 0) {
-        console.log(`🛡️ [Sentinel] Non-destructively restored ${restoredFromUpstream} missing file(s) from upstream source (existing local edits preserved).`);
-        restoredTotal += restoredFromUpstream;
+    // Check whether origin/main satisfied both critical paths and source floor; if truncated,
+    // recover strictly from the full historical snapshot inside the SAME connected repository (never a foreign repo).
+    const postOrigin = needsWorkspaceRecovery();
+    if (postOrigin.truncated) {
+      const shortSha = FULL_HISTORY_FALLBACK_COMMIT.slice(0, 8);
+      console.warn(
+        `🔄 [Sentinel] origin/main is incomplete (missingCritical=${postOrigin.missingCritical.length}, srcFiles=${postOrigin.srcStats.functionalFiles}/${MIN_EXPECTED_SRC_FILES}); recovering missing files from same-repo commit ${shortSha}...`
+      );
+      let hasCommitLocally = false;
+      try {
+        execFileSync('git', ['cat-file', '-e', `${FULL_HISTORY_FALLBACK_COMMIT}^{commit}`], { cwd: ROOT_DIR, stdio: 'pipe' });
+        hasCommitLocally = true;
+      } catch {
+        hasCommitLocally = false;
+      }
+      if (!hasCommitLocally) {
+        execFileSync('git', ['fetch', '--depth', '1', 'origin', FULL_HISTORY_FALLBACK_COMMIT], {
+          cwd: ROOT_DIR,
+          stdio: 'pipe',
+          timeout: 60000
+        });
+      }
+      const fallbackRef = hasCommitLocally ? FULL_HISTORY_FALLBACK_COMMIT : 'FETCH_HEAD';
+      const restoredFromSnapshot = checkoutMissingFromRef(fallbackRef, true);
+      if (restoredFromSnapshot > 0) {
+        console.log(`🛡️ [Sentinel] Non-destructively restored ${restoredFromSnapshot} missing file(s) from same-repo snapshot ${shortSha} (Sentinel and existing local edits preserved).`);
+        restoredTotal += restoredFromSnapshot;
       }
     }
 
@@ -190,10 +410,39 @@ function restoreMissingFilesNonDestructively() {
 }
 
 let healedCount = 0;
-const initialMissingCritical = findMissingCriticalPaths();
-if (initialMissingCritical.length > 0) {
-  console.warn(`🚨 [Sentinel] Workspace truncation detected (${initialMissingCritical.length} critical path(s) missing: ${initialMissingCritical.slice(0, 5).join(', ')}...)`);
-  healedCount += restoreMissingFilesNonDestructively();
+const initialCheck = needsWorkspaceRecovery();
+if (initialCheck.truncated) {
+  if (AUDIT_ONLY) {
+    console.warn(
+      `🚨 [Sentinel][Audit] Truncation detected (missingCritical=${initialCheck.missingCritical.length}, srcFiles=${initialCheck.srcStats.functionalFiles}/${MIN_EXPECTED_SRC_FILES}).`
+    );
+  } else {
+    const onSignal = () => {
+      releaseSentinelLock();
+      process.exit(130);
+    };
+    process.once('SIGINT', onSignal);
+    process.once('SIGTERM', onSignal);
+
+    const lockAcquired = acquireSentinelLock();
+    try {
+      const lockedCheck = needsWorkspaceRecovery();
+      if (lockedCheck.truncated) {
+        console.warn(
+          `🚨 [Sentinel] Workspace truncation detected (missingCritical=${lockedCheck.missingCritical.length}: ${lockedCheck.missingCritical.slice(0, 5).join(', ')}${lockedCheck.missingCritical.length > 5 ? '...' : ''}; srcFiles=${lockedCheck.srcStats.functionalFiles}/${MIN_EXPECTED_SRC_FILES})`
+        );
+        healedCount += restoreMissingFilesNonDestructively();
+      } else {
+        console.log('🛡️ [Sentinel] Concurrent boot already restored workspace files.');
+      }
+    } finally {
+      process.off('SIGINT', onSignal);
+      process.off('SIGTERM', onSignal);
+      if (lockAcquired) {
+        releaseSentinelLock();
+      }
+    }
+  }
 }
 
 // 3. Self-healing integrity check for core application bootstrap files
@@ -254,6 +503,9 @@ import tailwindcss from "@tailwindcss/vite";
 export default defineConfig({
   base: "./",
   publicDir: "public",
+  define: {
+    __OPOSSUM_AD_FREE_BUILD__: JSON.stringify(process.env.VITE_AD_FREE === "true")
+  },
   plugins: [react(), tailwindcss()],
   resolve: {
     dedupe: ["react", "react-dom"]
@@ -265,6 +517,7 @@ export default defineConfig({
     hmr: false
   },
   optimizeDeps: {
+    entries: ["index.html"],
     include: [
       "react",
       "react/jsx-runtime",
@@ -321,23 +574,25 @@ export default defineConfig({
     path: path.join(ROOT_DIR, 'tsconfig.json'),
     template: `{
   "compilerOptions": {
-    "target": "ES2020",
+    "target": "ESNext",
     "useDefineForClassFields": true,
-    "lib": ["ES2020", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
+    "lib": ["DOM", "DOM.Iterable", "ESNext"],
+    "allowJs": false,
     "skipLibCheck": true,
-    "moduleResolution": "bundler",
-    "allowImportingTsExtensions": false,
+    "esModuleInterop": false,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "module": "ESNext",
+    "moduleResolution": "Node",
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "jsx": "react-jsx",
-    "strict": true,
-    "noUnusedLocals": false,
-    "noUnusedParameters": false,
-    "noFallthroughCasesInSwitch": true
+    "jsx": "react-jsx"
   },
-  "include": ["src", "sync-build-assets.js", "scripts"]
+  "include": ["src"],
+  "exclude": ["node_modules", "dist", "Dump", "Good_Code_Memory_Box"],
+  "references": [{ "path": "./tsconfig.node.json" }]
 }
 `
   }
@@ -345,6 +600,10 @@ export default defineConfig({
 
 for (const item of ESSENTIAL_FILES) {
   if (!fs.existsSync(item.path)) {
+    if (AUDIT_ONLY) {
+      console.warn(`⚠️ [Sentinel][Audit] Missing essential bootstrap file: ${path.relative(ROOT_DIR, item.path)}`);
+      continue;
+    }
     fs.mkdirSync(path.dirname(item.path), { recursive: true });
     fs.writeFileSync(item.path, item.template, 'utf8');
     console.log(`🛡️ [Sentinel] Self-healed missing file: ${path.relative(ROOT_DIR, item.path)}`);
@@ -353,32 +612,52 @@ for (const item of ESSENTIAL_FILES) {
 }
 
 // 4. Verify Version Synchronization
-try {
-  const versionPath = path.join(ROOT_DIR, 'VERSION.txt');
-  if (fs.existsSync(versionPath)) {
-    const v = fs.readFileSync(versionPath, 'utf8').trim();
-    const publicV = path.join(ROOT_DIR, 'public', 'VERSION.txt');
-    if (fs.existsSync(publicV)) {
-      const pv = fs.readFileSync(publicV, 'utf8').trim();
-      if (pv !== v) {
-        fs.writeFileSync(publicV, v, 'utf8');
-        console.log(`🔄 [Sentinel] Synchronized public/VERSION.txt to ${v}`);
+if (!AUDIT_ONLY) {
+  try {
+    const versionPath = path.join(ROOT_DIR, 'VERSION.txt');
+    if (fs.existsSync(versionPath)) {
+      const v = fs.readFileSync(versionPath, 'utf8').trim();
+      const publicV = path.join(ROOT_DIR, 'public', 'VERSION.txt');
+      if (fs.existsSync(publicV)) {
+        const pv = fs.readFileSync(publicV, 'utf8').trim();
+        if (pv !== v) {
+          fs.writeFileSync(publicV, v, 'utf8');
+          console.log(`🔄 [Sentinel] Synchronized public/VERSION.txt to ${v}`);
+        }
       }
     }
+  } catch (e) {
+    console.warn('⚠️ [Sentinel] Version check notice:', e.message);
   }
-} catch (e) {
-  console.warn('⚠️ [Sentinel] Version check notice:', e.message);
 }
 
-// 5. Final integrity assertion so truncation is never silently masked
-const remainingMissing = findMissingCriticalPaths();
-if (remainingMissing.length > 0) {
-  console.error(`❌ [Sentinel] Truncation remains unresolved (${remainingMissing.length} critical path(s) still missing): ${remainingMissing.join(', ')}`);
+// 5. Final integrity assertion so truncation or shadow stems are never silently masked
+const finalCheck = needsWorkspaceRecovery();
+const criticalPassed = CRITICAL_SOURCE_PATHS.length - finalCheck.missingCritical.length;
+const metricsSummary = `criticalPaths=${criticalPassed}/${CRITICAL_SOURCE_PATHS.length}, srcFiles=${finalCheck.srcStats.functionalFiles}/${MIN_EXPECTED_SRC_FILES}, duplicateStems=${finalCheck.srcStats.duplicateStems.length}`;
+
+if (finalCheck.srcStats.duplicateStems.length > 0) {
+  console.warn(
+    `⚠️ [Sentinel] Anti-shadow diagnostic detected ${finalCheck.srcStats.duplicateStems.length} duplicate extension stem(s): ${finalCheck.srcStats.duplicateStems.slice(0, 10).join(', ')}`
+  );
+}
+
+if (finalCheck.missingCritical.length > 0) {
+  console.error(`❌ [Sentinel] Truncation remains unresolved (${metricsSummary}): missing ${finalCheck.missingCritical.join(', ')}`);
   process.exit(1);
 }
 
-if (healedCount === 0) {
-  console.log('✅ [Sentinel] Dev server integrity 100% verified. Launching Vite...');
+if (finalCheck.srcStats.functionalFiles < MIN_EXPECTED_SRC_FILES) {
+  console.warn(`⚠️ [Sentinel] Source count below expected baseline (${metricsSummary}).`);
+  if (AUDIT_ONLY) {
+    process.exit(1);
+  }
+}
+
+if (AUDIT_ONLY) {
+  console.log(`✅ [Sentinel][Audit] Integrity verified (${metricsSummary}).`);
+} else if (healedCount === 0) {
+  console.log(`✅ [Sentinel] Dev server integrity 100% verified (${metricsSummary}). Launching Vite...`);
 } else {
-  console.log(`✅ [Sentinel] Dev server restored (${healedCount} items healed). Launching Vite...`);
+  console.log(`✅ [Sentinel] Dev server restored (${healedCount} items healed; ${metricsSummary}). Launching Vite...`);
 }

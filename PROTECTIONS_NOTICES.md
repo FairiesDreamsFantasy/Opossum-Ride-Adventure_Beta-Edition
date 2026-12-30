@@ -532,3 +532,38 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Arena Description Barrel Re-Exports**: Added `export * from "./Description";` across all 18 Arena entry files (`Garden`, `Zen_Stone_Garden`, `Botanical_Maze`, `Butterfly_Sanctuary`, `Orchid_Glasshouse`, `Edible_Berry_Garden`, `The_Grand_Orchard`, `Cave`, `Desert`, `Forest`, `Mountains`, `Plain`, `Farm`, and the 5 `Simulated_*_Mine` arenas) so `System/Registry/Arena/*` and `System/Registry/Description/Arenas/` resolve cleanly.
 *   **Vite & Sentinel Hardening (`vite.config.ts`, `scripts/server-sentinel.js`)**: Scoped `optimizeDeps.entries` to `["index.html"]` so Vite skips static `public/Assets/**/index.html` bundles during dependency pre-bundling, and updated `scripts/server-sentinel.js` to skip restoring redundant subdirectory `AGENTS.md` files while keeping root `/AGENTS.md` intact.
 
+---
+
+### 45. Scientific Pre-Flight Server Sentinel Upgrade (`scripts/server-sentinel.js`, `v0.1.2 Beta`)
+*   **Concurrency & Index Isolation**: Added atomic PID-based boot locking (`wx` lockfile, `process.kill(pid, 0)` liveness probe, 45 s stale-lock recovery, `SIGINT`/`SIGTERM` cleanup) and isolated PID-scoped temporary `GIT_INDEX_FILE` recovery for both `origin/main` and `UPSTREAM_FALLBACK_URL` so concurrent boots never corrupt `.git/index` or overwrite local edits.
+*   **Repo Topology & Anti-Shadow Invariants**: Normalized `www.`/trailing-slash URL comparison with configurable `OPOSSUM_REPO_URL`/`OPOSSUM_UPSTREAM_FALLBACK_URL` defaults, preserved official Beta download archives, enforced root-only `AGENTS.md` recovery, blocked restoration of duplicate extension stems (`hasShadowStemOnDisk`), and skipped stale `dist/` / `public/assets/` fallback paths case-insensitively.
+*   **Quantitative Verification & Audit Mode**: Added functional `src/` floor check (`MIN_EXPECTED_SRC_FILES = 3500`), workspace duplicate-stem diagnostics, read-only `--audit` / `--check-only` mode, and synchronized `vite.config.ts` (`entries: ["index.html"]`, `__OPOSSUM_AD_FREE_BUILD__`) and `tsconfig.json` self-healing templates. Verified `criticalPaths=15/15, srcFiles=4070/3500, duplicateStems=0`.
+
+---
+
+### 46. Full Beta Edition Nested Tree Restore (`be147b66`) & Same-Repo Sentinel Lock (`v0.1.2 Beta`)
+*   **Non-Destructive Nested Restore**: Restored **1,985** missing original nested files from `be147b6646bb0fc9cb8bdced0a8575070d0b9b80` inside `Opossum-Ride-Adventure_Beta-Edition.git` using an isolated temporary `GIT_INDEX_FILE`, while preserving all newer v0.1.2 Beta edits (Yamaha FM synthesizer, 32 Wild White moose, test-play repairs), blocking 25 duplicate-stem shadow files (`Goats/*/index.ts`), and skipping all 5,443 non-root `AGENTS.md` files (only root `/AGENTS.md` retained).
+*   **Single-Repository Sentinel (`scripts/server-sentinel.js`)**: Removed the foreign `Opossum-Ride-Adventure.git` fallback URL so recovery strictly uses the connected `Opossum-Ride-Adventure_Beta-Edition.git` repository (`origin/main`, then same-repo snapshot `be147b6646bb0fc9cb8bdced0a8575070d0b9b80`). Explicitly guarded `scripts/server-sentinel.js` against recovery overrides and raised `MIN_EXPECTED_SRC_FILES` to `5500`. Verified `criticalPaths=15/15, srcFiles=6055/5500, duplicateStems=0`.
+
+---
+
+### 47. Flat Responsive Landing Page & Play Area Refactor (`v0.1.2 Beta`)
+*   **Landing Page (`System/UI/Landing_Page/index.tsx`)**: Flattened nested boxes, neon glows, drop shadows, and pulsing animations into a clean single-elevation responsive layout (`min-h-dvh`, balanced `lg:grid-cols-12` hero split, unboxed tabular-nums Version/Date/Time strip, responsive action grid, flat hairline-divided Beta downloads row, and scrollable mobile-friendly Keyboard Commands dialog) while preserving all DOM IDs, links, illustration canvas loop, and handlers.
+*   **Play Area & HUDs (`System/UI/Play_Area/`, `System/Components/HUD/Crafted/`)**: Replaced fixed heights, thick bezels, and portrait `!important` CSS hacks with fluid `aspect-[21/10] max-h-[62dvh]` framing (internal `840×400` canvas coordinate geometry untouched), flattened desktop/theme HUDs, `VisualHUD`, `StatusFeed`, and all three mobile/tablet play area layouts (`Mobile_Portrait_4_Phone`, `Mobile_Landscape_4_Phones`, `Portrait_Orientation_4_Tablets`) using `h-dvh`, crisp hairline rules, tabular numerals, and `min-h-[44px]` touch targets.
+
+
+---
+
+### 48. Flat Responsive Opossum & Rider Selection Screens Refactor (`v0.1.2 Beta`)
+
+*   **Opossum Selection (`src/System/UI/Opossum_Selection_Screen/`)**: Flattened desktop shell, header, footer, underline tabs (removed inline `border-[#ff00ff]`), crafted grid (replaced dynamic Tailwind classes with static flat Jill/Jack palette styles), compact steeds catalog/filter view, pagination bar, fluid `aspect-[540/318]` preview frame (internal `540×318` canvas drawing geometry intact), hairline `<dl>` spec column, and mobile portrait screen (`h-dvh`, flat list rows, `>= 44px` touch targets, flat confirm bar) while preserving all audio previews, keyboard shortcuts (`r`/`R`), DOM IDs, and handlers.
+*   **Rider Selection (`src/System/UI/Rider/Selection_Screen/`, `src/System/UI/Rider_Selection_Screen/`)**: Flattened matte Tea Room shell (`min-h-dvh`, removed sky gradient and radial ambient glow overlay), header, footer, underline `Primary` tab, hairline `<dl>` Rider Description section, flat `Next >` button, and 8×6 checked quilt grid (full quilt retained on `md:` desktop; empty decorative slots hidden on narrow mobile viewports).
+
+
+---
+
+### 49. Selective Scientific Flattening of `System/AI/External/Gemini` (`v0.1.2 Beta`)
+
+*   **Zero-Loss Consolidation Deduplication**: Scientifically verified and removed **974** redundant files (**937** orphaned nested `.ts`/`.tsx` files whose named exports were 100% present inside their 19 flattened parent entry files, **23** SPDX-only byte-identical duplicate nested native kernel copies, and **14** zero-import dead nested barrel redirects) and pruned **944** empty nested subdirectories across `Arenas`, `Building_Blocks`, `Category/Accessibility`, `Ceiling`, `Characters`, `Doors`, `Elevators`, `Flooring`, `Input`, `Items`, `Obstacles`, `Ramps_and_Stairways`, `Registry`, `Sound`, `UI`, `Visuals`, `Walls_and_Barriers`, `Windows`, and `World`.
+*   **Protected Active Multi-File Modules**: Preserved `Engine/` (167 polyglot files), `Safety/` (15 files), `Fun/` (8 files), `Smart_Arenas/` (37 files), `Audio_Synth/`, `Smart_Levels/`, and all other active domain modules and security-mirrored paths untouched.
+*   **Sentinel Alignment (`scripts/server-sentinel.js`)**: Lowered `MIN_EXPECTED_SRC_FILES` from `5500` to `4800` and added `FLATTENED_GEMINI_SUBSYSTEMS` protection so wake-up fallback recovery from `be147b66` never re-creates orphaned nested duplicates inside flattened subsystems.

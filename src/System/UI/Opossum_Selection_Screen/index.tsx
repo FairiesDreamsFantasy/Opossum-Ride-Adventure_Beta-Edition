@@ -133,28 +133,33 @@ export const OpossumSelection: React.FC<OpossumSelectionScreenProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-black text-green-400 font-sans flex flex-col p-4 md:p-8">
-      <OpossumSelectionHeader onBack={onBack} />
+    <div className="min-h-dvh w-full bg-black text-green-400 font-sans flex flex-col px-4 py-4 sm:px-6 sm:py-6 lg:px-10 lg:py-8">
+      <div className="w-full max-w-7xl mx-auto flex flex-col flex-grow">
+        <OpossumSelectionHeader onBack={onBack} />
 
-      <div className="mb-4">
-        <h2 className="text-2xl md:text-3.5xl font-extrabold uppercase text-green-300 mb-2">
-          Pick An Opossum To Ride
-        </h2>
+        <div className="mb-4 sm:mb-5">
+          <h2 className="text-2xl sm:text-3xl font-extrabold text-green-300 tracking-tight">
+            Pick An Opossum To Ride
+          </h2>
+          <p className="text-green-400/80 text-sm sm:text-base mt-1 leading-relaxed">
+            Each opossum is unique, so... choose wisely.
+          </p>
+        </div>
+
+        <OpossumSelectionMain
+          selectedId={selectedId}
+          currentOpossum={currentOpossum}
+          onSelect={handleSelect}
+          onStart={handleStart}
+          onBack={onBack}
+          selectedRider={selectedRider}
+          onTabChange={setActiveTab}
+          onCompactSelectionChange={setSelectedCompact}
+          onAISelectionChange={setSelectedAI}
+        />
+
+        <OpossumSelectionFooter />
       </div>
-
-      <OpossumSelectionMain
-        selectedId={selectedId}
-        currentOpossum={currentOpossum}
-        onSelect={handleSelect}
-        onStart={handleStart}
-        onBack={onBack}
-        selectedRider={selectedRider}
-        onTabChange={setActiveTab}
-        onCompactSelectionChange={setSelectedCompact}
-        onAISelectionChange={setSelectedAI}
-      />
-
-      <OpossumSelectionFooter />
     </div>
   );
 };

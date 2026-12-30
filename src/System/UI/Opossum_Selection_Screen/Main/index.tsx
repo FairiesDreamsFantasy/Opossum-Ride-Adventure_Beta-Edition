@@ -598,23 +598,17 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
   }, [selectedId, currentOpossum, activeTab, selectedAIOpossum, selectedCompactOpossum]);
 
   return (
-    <main className="flex-grow max-w-5xl mx-auto w-full grid grid-cols-1 md:grid-cols-12 gap-6">
-      <div className="md:col-span-12">
-        <p className="text-green-300 text-sm md:text-base leading-relaxed font-sans mb-1">
-          Each opossum is unique, so... choose wisely.
-        </p>
-      </div>
-
-      <div className="md:col-span-7 flex flex-col gap-4">
+    <main className="flex-grow w-full grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
+      <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
         <div
           id="Image_Frame"
-          className="w-full h-[320px] bg-black border border-green-800 rounded relative overflow-hidden shadow-[inset_0_0_15px_rgba(0,250,0,0.15)]"
+          className="w-full aspect-[540/318] max-h-[44dvh] bg-black border border-green-900 overflow-hidden"
         >
           <canvas
             ref={canvasRef}
             width={540}
             height={318}
-            className="w-full h-full block"
+            className="w-full h-full block object-contain"
           />
         </div>
 
@@ -666,15 +660,15 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
         )}
       </div>
 
-      <div className="md:col-span-5 bg-zinc-950 border border-green-900 p-6 rounded flex flex-col justify-between">
+      <div className="lg:col-span-5 flex flex-col justify-between gap-6 pt-4 border-t border-green-900/60 lg:pt-0 lg:border-t-0 lg:pl-7 lg:border-l lg:border-green-900/60 min-w-0">
         <div className="space-y-4">
-          <h2 className={`text-xl font-bold tracking-tight border-b border-green-900 pb-2 ${activeTab === "CRAFTED" ? "text-green-300" : activeTab === "COMPACT" ? "text-amber-300" : (selectedAIOpossum?.sex === "Jill" ? "text-green-300" : "text-blue-300")}`}>
+          <h2 className={`text-xl font-bold tracking-tight border-b border-green-900/80 pb-2 ${activeTab === "CRAFTED" ? "text-green-300" : activeTab === "COMPACT" ? "text-amber-300" : (selectedAIOpossum?.sex === "Jill" ? "text-green-300" : "text-blue-300")}`}>
             {activeTab === "CRAFTED" ? "Opossum Description" : activeTab === "COMPACT" ? (selectedCompactOpossum?.sex === "Jack" || selectedCompactOpossum?.gender === "Male" ? "Compact Jack Profile" : "Compact Jill Profile") : (activeTab === "GENERATE_OPOSSUM" ? "AI Synthesis Console" : "AI Specification")}
           </h2>
-          <div className="text-sm text-green-400 space-y-3 leading-relaxed">
+          <div className="text-sm text-green-300/90 space-y-3 leading-relaxed">
             {activeTab === "CRAFTED" ? (
               <>
-                <p className="font-semibold text-green-200">Meet {currentOpossum.name}:</p>
+                <p className="font-semibold text-green-100 text-base">Meet {currentOpossum.name}:</p>
                 <p>{currentOpossum.description}</p>
                 <p>
                   {currentOpossum.gender === "Male" ? "He" : "She"} features a body length of {currentOpossum.length} inches representing
@@ -688,15 +682,36 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
                 <p>
                   {getOpossumAestheticDescription(currentOpossum)}
                 </p>
-                <div className="bg-black/60 p-3 rounded border border-green-950 font-mono text-[11px] space-y-1 text-green-500">
-                  <p>• Body width: {currentOpossum.width} inches</p>
-                  <p>• Shoulder height: {currentOpossum.shoulderHeight}</p>
-                  <p>• Head height: {currentOpossum.headHeight} inches</p>
-                  <p>• Eye color: {currentOpossum.eyeColor}</p>
-                  <p>• Inner ear detail: {currentOpossum.innerEarColor}</p>
-                  <p>• Tail Color: {currentOpossum.tailColor}</p>
-                  <p>• Pose: {currentOpossum.headOrientation}</p>
-                </div>
+                <dl className="pt-2 border-t border-green-900/60 divide-y divide-green-950/90 text-xs">
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Body width</dt>
+                    <dd className="text-green-200 tabular-nums text-right">{currentOpossum.width} in</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Shoulder height</dt>
+                    <dd className="text-green-200 tabular-nums text-right">{currentOpossum.shoulderHeight}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Head height</dt>
+                    <dd className="text-green-200 tabular-nums text-right">{currentOpossum.headHeight} in</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Eye color</dt>
+                    <dd className="text-green-200 text-right">{currentOpossum.eyeColor}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Inner ear detail</dt>
+                    <dd className="text-green-200 text-right">{currentOpossum.innerEarColor}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Tail color</dt>
+                    <dd className="text-green-200 text-right">{currentOpossum.tailColor}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Pose</dt>
+                    <dd className="text-green-200 text-right">{currentOpossum.headOrientation}</dd>
+                  </div>
+                </dl>
               </>
             ) : activeTab === "COMPACT" ? (
               selectedCompactOpossum ? (
@@ -713,59 +728,108 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
                     `A compact ${heightStr} shoulder height ${sexLabel.toLowerCase()} opossum steed featuring ${selectedCompactOpossum.headPosture.toLowerCase()} head posture and high-cadence strides (2.2 Hz). Specially proportioned for riders up to 4 feet and 4.44 inches tall (Sean White & George Blake).`;
                   return (
                     <>
-                      <p className="font-semibold text-amber-300">{selectedCompactOpossum.name} ({sexLabel}):</p>
+                      <p className="font-semibold text-amber-200 text-base">{selectedCompactOpossum.name} ({sexLabel}):</p>
                       <p className="text-stone-300">
                         {displayDescription}
                       </p>
-                      <div className="bg-black/60 p-3 rounded border border-amber-900/60 font-mono text-[11px] space-y-1 text-amber-400">
-                        <p>• Steed ID: {selectedCompactOpossum.id}</p>
-                        <p>• Sex / Gender: {sexLabel}</p>
-                        <p>• Shoulder Height: {displayHeight}</p>
-                        <p>• Body Width: {selectedCompactOpossum.bodyWidthInches} inches | Length: {selectedCompactOpossum.bodyLengthInches} inches</p>
-                        <p>• Body Fur: {selectedCompactOpossum.bodyFurColor} ({selectedCompactOpossum.colorName})</p>
-                        <p>• Outer Ears: {selectedCompactOpossum.outerEarColor}</p>
-                        <p>• Inner Ears: {selectedCompactOpossum.innerEarColor}</p>
-                        <p>• Head Posture: {displayPosture}</p>
-                        <p>• Sound Architecture: {craftedMatch ? "Crafted Opossum Bark Synthesizer" : "Offline Procedural Synthesizer"}</p>
-                      </div>
+                      <dl className="pt-2 border-t border-amber-900/60 divide-y divide-stone-900 text-xs">
+                        <div className="py-2 flex justify-between gap-4">
+                          <dt className="text-stone-400">Steed ID</dt>
+                          <dd className="text-amber-200 font-mono text-right break-all">{selectedCompactOpossum.id}</dd>
+                        </div>
+                        <div className="py-2 flex justify-between gap-4">
+                          <dt className="text-stone-400">Sex / Gender</dt>
+                          <dd className="text-amber-200 text-right">{sexLabel}</dd>
+                        </div>
+                        <div className="py-2 flex justify-between gap-4">
+                          <dt className="text-stone-400">Shoulder height</dt>
+                          <dd className="text-amber-200 tabular-nums text-right">{displayHeight}</dd>
+                        </div>
+                        <div className="py-2 flex justify-between gap-4">
+                          <dt className="text-stone-400">Body dimensions</dt>
+                          <dd className="text-amber-200 tabular-nums text-right">{selectedCompactOpossum.bodyWidthInches} in W × {selectedCompactOpossum.bodyLengthInches} in L</dd>
+                        </div>
+                        <div className="py-2 flex justify-between gap-4">
+                          <dt className="text-stone-400">Body fur</dt>
+                          <dd className="text-amber-200 text-right">{selectedCompactOpossum.colorName} ({selectedCompactOpossum.bodyFurColor})</dd>
+                        </div>
+                        <div className="py-2 flex justify-between gap-4">
+                          <dt className="text-stone-400">Outer / inner ears</dt>
+                          <dd className="text-amber-200 text-right">{selectedCompactOpossum.outerEarColor} / {selectedCompactOpossum.innerEarColor}</dd>
+                        </div>
+                        <div className="py-2 flex justify-between gap-4">
+                          <dt className="text-stone-400">Head posture</dt>
+                          <dd className="text-amber-200 text-right">{displayPosture}</dd>
+                        </div>
+                        <div className="py-2 flex justify-between gap-4">
+                          <dt className="text-stone-400">Sound architecture</dt>
+                          <dd className="text-amber-200 text-right">{craftedMatch ? "Crafted Opossum Bark Synthesizer" : "Offline Procedural Synthesizer"}</dd>
+                        </div>
+                      </dl>
                     </>
                   );
                 })()
               ) : (
-                <p className="italic text-zinc-600">Select a compact opossum steed from the grid to view specifications.</p>
+                <p className="italic text-zinc-500">Select a compact opossum steed from the grid to view specifications.</p>
               )
             ) : selectedAIOpossum ? (
               <>
-                <p className={`font-semibold ${selectedAIOpossum.sex === "Jill" ? "text-green-200" : "text-blue-200"}`}>Entity: {selectedAIOpossum.name}</p>
+                <p className={`font-semibold text-base ${selectedAIOpossum.sex === "Jill" ? "text-green-200" : "text-blue-200"}`}>Entity: {selectedAIOpossum.name}</p>
                 <p className="text-zinc-400">
                   This AI-Generated {selectedAIOpossum.sex} has been synthesized through the Gemini network. 
-                  It scales at {(selectedAIOpossum.size * 100).toFixed(0)}% of standard size.
+                  It scales at <span className="tabular-nums">{(selectedAIOpossum.size * 100).toFixed(0)}%</span> of standard size.
                 </p>
-                <div className={`bg-black/60 p-3 rounded border ${selectedAIOpossum.sex === "Jill" ? "border-green-900 text-green-500" : "border-blue-900 text-blue-500"} font-mono text-[11px] space-y-1`}>
-                  <p>• Entity ID: {selectedAIOpossum.id}</p>
-                  <p>• Shoulder Height: {typeof selectedAIOpossum.shoulderHeightInches === "number" ? formatInchesCompact(selectedAIOpossum.shoulderHeightInches) : "Calibrating"}</p>
-                  <p>• Body Length: {typeof selectedAIOpossum.bodyLengthInches === "number" ? `${formatInchesCompact(selectedAIOpossum.bodyLengthInches)}` : "Calibrating"}</p>
-                  <p>• Vocal Signature: {selectedAIOpossum.sex === "Jill" ? "Elegant Chatter" : "Robust Grunt"}</p>
-                  <p>• Vocal Source: {selectedAIOpossum.vocalSource}</p>
-                  <p>• Color Profile: {selectedAIOpossum.color}</p>
-                  <p>• Network tier: {selectedAIOpossum.isPaid ? "UNLIMITED" : "FREE_TIER"}</p>
-                  <p>• Vocal Modulation: {selectedAIOpossum.size > 1 ? "Lower Pitch" : "Higher Pitch"}</p>
-                </div>
+                <dl className={`pt-2 border-t divide-y divide-zinc-900 text-xs ${selectedAIOpossum.sex === "Jill" ? "border-green-900/60" : "border-blue-900/60"}`}>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Entity ID</dt>
+                    <dd className="text-zinc-200 font-mono text-right break-all">{selectedAIOpossum.id}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Shoulder height</dt>
+                    <dd className="text-zinc-200 tabular-nums text-right">{typeof selectedAIOpossum.shoulderHeightInches === "number" ? formatInchesCompact(selectedAIOpossum.shoulderHeightInches) : "Calibrating"}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Body length</dt>
+                    <dd className="text-zinc-200 tabular-nums text-right">{typeof selectedAIOpossum.bodyLengthInches === "number" ? `${formatInchesCompact(selectedAIOpossum.bodyLengthInches)}` : "Calibrating"}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Vocal signature</dt>
+                    <dd className="text-zinc-200 text-right">{selectedAIOpossum.sex === "Jill" ? "Elegant Chatter" : "Robust Grunt"}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Vocal source</dt>
+                    <dd className="text-zinc-200 text-right">{selectedAIOpossum.vocalSource}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Color profile</dt>
+                    <dd className="text-zinc-200 text-right">{selectedAIOpossum.color}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Network tier</dt>
+                    <dd className="text-zinc-200 text-right">{selectedAIOpossum.isPaid ? "Unlimited" : "Free Tier"}</dd>
+                  </div>
+                  <div className="py-2 flex justify-between gap-4">
+                    <dt className="text-zinc-400">Vocal modulation</dt>
+                    <dd className="text-zinc-200 text-right">{selectedAIOpossum.size > 1 ? "Lower Pitch" : "Higher Pitch"}</dd>
+                  </div>
+                </dl>
               </>
             ) : (
-              <p className="italic text-zinc-600">Select an AI Entity from the network to view specifications.</p>
+              <p className="italic text-zinc-500">Select an AI Entity from the network to view specifications.</p>
             )}
           </div>
         </div>
 
-        <div className="mt-8 flex gap-3">
+        <div className="pt-2 flex flex-col sm:flex-row gap-3">
           <button
+            type="button"
             onClick={onBack}
-            className="cursor-pointer flex-1 font-extrabold uppercase tracking-widest py-3.5 rounded-md transition-all text-base border-2 border-green-600 text-green-400 hover:bg-green-600 hover:text-black hover:scale-[1.01] active:translate-y-0.5"
+            className="cursor-pointer sm:flex-1 font-bold py-3 px-5 min-h-[48px] transition-colors text-sm sm:text-base border border-green-700 text-green-300 bg-black hover:bg-green-950/60"
           >
             &lt; Go Back
           </button>
           <button
+            type="button"
             onClick={() => onStart(
               (activeTab === "AI_GENERATED" || activeTab === "GENERATE_OPOSSUM")
                 ? (selectedAIOpossum || undefined) 
@@ -773,14 +837,14 @@ export const OpossumSelectionMain: React.FC<OpossumSelectionMainProps> = ({
                   ? (selectedCompactOpossum || undefined) 
                   : undefined
             )}
-            className={`cursor-pointer flex-[2] font-extrabold uppercase tracking-widest py-3.5 rounded-md transition-all text-base filter drop-shadow-[0_0_8px_rgba(0,0,0,0.2)] hover:scale-[1.01] active:translate-y-0.5
+            className={`cursor-pointer sm:flex-[2] font-extrabold py-3 px-6 min-h-[48px] transition-colors text-sm sm:text-base
               ${activeTab === "CRAFTED" 
-                ? "bg-green-500 hover:bg-green-400 text-black shadow-[0_0_15px_rgba(34,197,94,0.4)]" 
+                ? "bg-green-500 hover:bg-green-400 text-black" 
                 : activeTab === "COMPACT"
-                  ? (selectedCompactOpossum ? "bg-amber-500 hover:bg-amber-400 text-black shadow-[0_0_15px_rgba(245,158,11,0.4)]" : "bg-zinc-800 text-zinc-600 cursor-not-allowed opacity-50")
+                  ? (selectedCompactOpossum ? "bg-amber-500 hover:bg-amber-400 text-black" : "bg-zinc-900 text-zinc-600 border border-zinc-800 cursor-not-allowed")
                   : (selectedAIOpossum 
-                      ? (selectedAIOpossum.sex === "Jill" ? "bg-green-500 hover:bg-green-400 text-black shadow-[0_0_15px_rgba(34,197,94,0.4)]" : "bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_15px_rgba(59,130,246,0.4)]")
-                      : "bg-zinc-800 text-zinc-600 cursor-not-allowed opacity-50")
+                      ? (selectedAIOpossum.sex === "Jill" ? "bg-green-500 hover:bg-green-400 text-black" : "bg-blue-600 hover:bg-blue-500 text-white")
+                      : "bg-zinc-900 text-zinc-600 border border-zinc-800 cursor-not-allowed")
               }
             `}
             disabled={

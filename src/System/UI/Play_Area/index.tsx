@@ -1877,14 +1877,14 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
     <div
       id="Game_Canvas_Container"
       style={{
-        borderWidth: currentTheme === "garden" || currentTheme === "storybook" ? "16px" : "12px",
-        borderColor: currentTheme === "garden" ? "#065f46" : (currentTheme === "storybook" ? "#be185d" : "LightGray"),
+        borderWidth: "2px",
+        borderStyle: "solid",
+        borderColor: currentTheme === "garden" ? "#059669" : (currentTheme === "storybook" ? "#be185d" : "#52525b"),
         backgroundColor: "#000000",
         textAlign: "center",
-        display: "block",
-        borderRadius: currentTheme === "garden" ? "16px" : (currentTheme === "storybook" ? "12px" : "6px")
+        display: "block"
       }}
-      className="relative overflow-hidden w-full h-[380px] md:h-[420px] shadow-2xl"
+      className="relative overflow-hidden w-full aspect-[21/10] max-h-[62dvh] mx-auto"
     >
       <canvas
         ref={canvasRef}
@@ -1947,11 +1947,11 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
       )}
 
       {!isPlaying && (
-        <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center border border-green-900 z-30">
-          <p className="text-3xl font-extrabold text-green-300 uppercase tracking-widest animate-pulse filter drop-shadow-[0_0_8px_rgba(0,250,0,0.4)]">
+        <div className="absolute inset-0 bg-black/85 flex flex-col items-center justify-center px-4 text-center z-30">
+          <p className="text-2xl sm:text-3xl font-bold text-green-300 tracking-wide">
             Game Paused
           </p>
-          <p className="text-xs text-green-600 mt-2 font-mono">
+          <p className="text-xs text-green-500 mt-2 font-mono">
             Press Shift+7 / &amp; to resume riding.
           </p>
         </div>
@@ -2369,14 +2369,14 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
         />
       )}
 
-      <div className="w-full h-full min-h-screen flex flex-col p-2 sm:p-4 md:p-6">
+      <div className="w-full min-h-dvh flex flex-col px-3 sm:px-5 lg:px-8 py-2.5 sm:py-4">
         {showHeader && (
-          <header className="mb-3 flex flex-col md:flex-row items-center justify-between border-b border-green-800/60 pb-2 gap-2">
+          <header className="w-full max-w-7xl mx-auto mb-3 flex items-center justify-between border-b border-green-900/70 pb-2 gap-3">
             <h1>
               <button
                 type="button"
                 onClick={onExitGame}
-                className="text-xl md:text-2xl font-extrabold tracking-tight uppercase hover:opacity-80 transition cursor-pointer"
+                className="text-lg sm:text-xl font-bold tracking-tight hover:opacity-80 transition-opacity cursor-pointer whitespace-nowrap"
               >
                 Opossum Ride Adventure
               </button>
@@ -2384,18 +2384,7 @@ export const PlayArea: React.FC<PlayAreaProps> = ({
           </header>
         )}
 
-        <main className="flex-grow max-w-6xl mx-auto w-full flex flex-col gap-3">
-          <style dangerouslySetInnerHTML={{__html: `
-            @media (orientation: portrait) {
-              #Game_Canvas_Container {
-                width: 100vw !important;
-                height: 47.6vw !important;
-                transform: none !important;
-                margin: 0 auto !important;
-              }
-            }
-          `}} />
-
+        <main className="flex-grow max-w-7xl mx-auto w-full flex flex-col gap-3">
           {activeMenuBar}
 
           {currentTheme !== "storybook" && (

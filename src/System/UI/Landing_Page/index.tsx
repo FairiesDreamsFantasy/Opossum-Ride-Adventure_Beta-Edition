@@ -201,400 +201,432 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
   };
 
   return (
-    <div className="min-h-screen bg-black text-green-400 font-sans flex flex-col p-4 md:p-8">
-      {/* LANDING PAGE HEADER */}
-      <header className="mb-6 text-center md:text-left">
-        <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-green-300 uppercase leading-none filter drop-shadow-[0_0_8px_rgba(34,197,94,0.4)]">
-          Beta Edition Of<br />
-          {registry.metadata.title.split(' ').slice(0, 2).join(' ')}<br />{registry.metadata.title.split(' ').slice(2).join(' ')}
-        </h1>
-      </header>
+    <div className="min-h-dvh bg-black text-green-400 font-sans flex flex-col">
+      <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col flex-grow">
+        {/* LANDING PAGE HEADER */}
+        <header className="pb-4 border-b border-green-900 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+          <h1 className="text-[clamp(1.75rem,3.6vw,3rem)] font-extrabold tracking-tight text-green-300 leading-[1.08] text-balance">
+            Beta Edition of {registry.metadata.title}
+          </h1>
+        </header>
 
-      {/* NAVIGATION SECTION WITH MENUS */}
-      <nav id="Navigation" className="border-y border-green-800 py-3 mb-6 bg-black">
-        <ul id="Horizontal_Navigation_Bar" className="flex flex-wrap items-center justify-center md:justify-start gap-4 md:gap-8 mb-4">
-          {registry.navigation.links.map((link, idx) => (
-            <li key={idx} className={`list-none ${link.border ? 'border-l border-green-800 pl-4 md:pl-8' : ''}`}>
-              <a
-                href={link.url}
-                className="text-xs md:text-sm hover:text-white transition-colors duration-150 underline decoration-green-700 hover:decoration-green-400"
-              >
-                {link.label}
-              </a>
-            </li>
-          ))}
-        </ul>
-
-        {/* Search form matching action and buttons */}
-        <form
-          id="Search_Form"
-          action={registry.navigation.search.action}
-          method="get"
-          className="flex flex-wrap items-center gap-2"
-          onSubmit={(e) => {
-            if (!searchQuery.trim()) {
-              e.preventDefault();
-            }
-          }}
+        {/* NAVIGATION & SEARCH */}
+        <nav
+          id="Navigation"
+          aria-label="Primary navigation"
+          className="border-b border-green-900/70 py-3 mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3"
         >
-          <label htmlFor="search_input" className="sr-only">Search Arcade</label>
-          <input
-            id="search_input"
-            type="search"
-            name="q"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={registry.navigation.search.placeholder}
-            className="bg-zinc-950 border border-green-700 rounded px-3 py-1 text-xs text-white focus:outline-none focus:border-green-400 w-full sm:w-auto min-w-[200px]"
-          />
-          <button
-            type="submit"
-            className="cursor-pointer bg-green-900 border border-green-500 hover:bg-green-700 transition duration-150 px-3 py-1 rounded text-xs text-green-200 hover:text-white font-medium min-h-[32px]"
+          <ul
+            id="Horizontal_Navigation_Bar"
+            className="flex flex-wrap items-center justify-start gap-x-5 gap-y-2"
           >
-            Search
-          </button>
-          <button
-            type="reset"
-            onClick={() => setSearchQuery("")}
-            className="cursor-pointer bg-zinc-900 border border-zinc-700 hover:bg-zinc-800 transition duration-150 px-3 py-1 rounded text-xs text-zinc-300 font-medium min-h-[32px]"
-          >
-            Clear
-          </button>
-        </form>
-      </nav>
-
-      {/* MAIN GAME INTRODUTION & STORY */}
-      <main className="flex-grow max-w-4xl mx-auto w-full flex flex-col gap-6">
-        {/* LANDSCAPE STILL ANIMATION LOOP */}
-        <div
-          id="Image_Frame"
-          className="w-full relative h-[300px] border border-green-800 rounded bg-black shadow-[inset_0_0_20px_rgba(34,197,94,0.2)] overflow-hidden"
-        >
-          <canvas ref={canvasRef} aria-label="Beta Edition of Opossum Ride Adventure Game View" title="Beta Edition of Opossum Ride Adventure Game View" className="absolute inset-0 w-full h-full block opacity-30" />
-          <img
-            src={opossumRideIllustration}
-            alt="Fairy-Rider wearing a blue onesie riding on the back of an opossum in a glowing green synthwave forest"
-            className="absolute inset-0 w-full h-full object-cover opacity-85 z-10"
-            referrerPolicy="no-referrer"
-          />
-          <div className="absolute top-3 left-3 bg-black/80 border border-green-800 px-3 py-1.5 rounded z-20">
-            <p className="text-[10px] font-mono tracking-wider uppercase text-green-500 font-bold">
-              {registry.metadata.subtitle}
-            </p>
-          </div>
-        </div>
-
-        <div className="space-y-4">
-          <p className="text-lg md:text-xl font-medium text-green-200 leading-relaxed font-sans first-letter:text-3xl first-letter:font-bold first-letter:text-green-300">
-            {registry.metadata.description}
-          </p>
-          <p className="text-green-400 font-sans leading-relaxed text-sm md:text-base">
-            {registry.metadata.extendedDescription}
-          </p>
-          <p className="text-green-400 font-sans leading-relaxed text-sm md:text-base border-l border-green-800 pl-4 bg-zinc-950/40 py-2 rounded">
-            {registry.metadata.monkeyMooseNotice.split('ANY').map((part, i, arr) => (
-              <React.Fragment key={i}>
-                {part}
-                {i < arr.length - 1 && <span className="text-green-300 font-semibold">ANY</span>}
-              </React.Fragment>
-            ))}
-          </p>
-          <p className="text-green-400 font-sans text-sm md:text-base">
-            {registry.metadata.viewOptionsNotice}
-          </p>
-          <div className="text-center font-mono text-xs tracking-wider py-3 border-y border-green-900/60 my-4 flex flex-col sm:flex-row gap-3 items-center justify-center bg-zinc-950/20 px-4 rounded-lg">
-            <div className="bg-black text-red-500 border border-red-900/40 px-3 py-1.5 rounded font-bold uppercase shadow-sm">
-              Version: <span className="font-extrabold">{VersionRegistry.current}</span>
-            </div>
-            <div className="bg-black text-[#FFD700] border border-amber-900/40 px-3 py-1.5 rounded font-bold uppercase shadow-sm">
-              Date: <span className="font-extrabold">{currentCstDate}</span>
-            </div>
-            <div className="bg-black text-[#90EE90] border border-green-900/40 px-3 py-1.5 rounded font-bold uppercase shadow-sm">
-              Time: <span className="font-extrabold">{currentCstTime}</span>
-            </div>
-          </div>
-        </div>
-
-        {/* START TRIGGER */}
-        <div id="Primary_Button_Section" className="mt-4 text-center flex flex-col items-center gap-3">
-          <button
-            id="Start_Game_Button"
-            onClick={handleStart}
-            className="cursor-pointer bg-green-500 hover:bg-green-400 text-black font-bold uppercase tracking-wider px-8 py-4 rounded-md shadow-[0_0_20px_rgba(34,197,94,0.5)] transform active:scale-95 transition-all text-lg filter drop-shadow-[0_0_10px_rgba(34,197,94,0.3)] animate-pulse"
-          >
-            Start Game
-          </button>
-
-          <button
-            id="Insert_AI_Button"
-            onClick={() => {
-              setShowAIModal(true);
-              playProceduralSound("tick");
-            }}
-            className="cursor-pointer bg-zinc-900 hover:bg-zinc-800 border border-green-500 text-green-300 font-bold uppercase tracking-wider px-8 py-3 rounded-md shadow-[0_0_15px_rgba(34,197,94,0.3)] transform active:scale-95 transition-all text-sm"
-          >
-            Insert AI
-          </button>
-
-          <button
-            id="Learn_Game_Sounds_Button"
-            onClick={() => {
-              playProceduralSound("tick");
-              onLearnGameSounds?.();
-            }}
-            className="cursor-pointer bg-amber-950/80 hover:bg-amber-900 border-2 border-amber-400 text-amber-300 hover:text-white font-bold uppercase tracking-wider px-8 py-3 rounded-md shadow-[0_0_15px_rgba(251,191,36,0.35)] transform active:scale-95 transition-all text-sm flex items-center justify-center gap-2 min-h-[44px]"
-          >
-            <span>🍵</span>
-            <span>Learn Game Sounds</span>
-          </button>
-
-          <button
-            id="Learn_Game_Arenas_Button"
-            onClick={() => {
-              playProceduralSound("tick");
-              onLearnGameArenas?.();
-            }}
-            className="cursor-pointer bg-emerald-950/80 hover:bg-emerald-900 border-2 border-emerald-400 text-emerald-300 hover:text-white font-bold uppercase tracking-wider px-8 py-3 rounded-md shadow-[0_0_15px_rgba(16,185,129,0.35)] transform active:scale-95 transition-all text-sm flex items-center justify-center gap-2 min-h-[44px]"
-          >
-            <span>🏰</span>
-            <span>Learn Game Arenas</span>
-          </button>
-
-          <button
-            id="Learn_Game_Villains_Button"
-            onClick={() => {
-              playProceduralSound("tick");
-              onLearnGameVillains?.();
-            }}
-            className="cursor-pointer bg-red-950/80 hover:bg-red-900 border-2 border-red-500 text-red-300 hover:text-white font-bold uppercase tracking-wider px-8 py-3 rounded-md shadow-[0_0_15px_rgba(239,68,68,0.35)] transform active:scale-95 transition-all text-sm flex items-center justify-center gap-2 min-h-[44px]"
-          >
-            <span>👹</span>
-            <span>Learn Game Villains</span>
-          </button>
-          
-          <button
-            id="Keyboard_Commands_Button"
-            onClick={() => {
-              setShowCommandsModal(true);
-              playProceduralSound("tick");
-            }}
-            className="cursor-pointer bg-zinc-900 hover:bg-zinc-800 border border-green-800 text-green-400 hover:text-white font-bold uppercase tracking-wider px-6 py-2.5 rounded-md transition-all text-sm font-mono"
-          >
-            Keyboard Commands
-          </button>
-
-          {/* Touchscreen Commands Button: Exclusive for mobile phones with touchscreens held vertically */}
-          {isMobilePortraitPhone && (
-            <button
-              id="Touchscreen_Commands_Button"
-              onClick={() => {
-                setShowTouchCommandsModal(true);
-                playProceduralSound("tick");
-              }}
-              className="cursor-pointer bg-emerald-950/80 hover:bg-emerald-900 border-2 border-emerald-400 text-emerald-200 hover:text-white font-bold uppercase tracking-wider px-6 py-3 rounded-md shadow-[0_0_15px_rgba(16,185,129,0.35)] transition-all text-sm font-mono flex items-center justify-center gap-2 animate-pulse min-h-[44px]"
-            >
-              <span>📱</span>
-              <span>Touchscreen Commands (for mobile phones)</span>
-            </button>
-          )}
-
-
-        </div>
-
-        {/* BETA EDITION DOWNLOADS & ARCHIVE REGISTRY */}
-        <section
-          id="Beta_Download_Registry_Section"
-          aria-labelledby="Beta_Download_Registry_Heading"
-          className="mt-6 border border-green-800/80 bg-zinc-950/70 rounded-lg p-5 md:p-6 shadow-[0_0_24px_rgba(34,197,94,0.12)]"
-        >
-          <p className="text-[11px] font-mono tracking-widest uppercase text-green-500 text-center mb-1">
-            {registry.archiveRegistry.header}
-          </p>
-          <h2
-            id="Beta_Download_Registry_Heading"
-            className="text-lg md:text-xl font-extrabold uppercase tracking-wide text-green-200 text-center mb-2"
-          >
-            {registry.archiveRegistry.title}
-          </h2>
-          <p className="text-xs md:text-sm text-green-400 text-center max-w-2xl mx-auto mb-5 leading-relaxed">
-            {registry.archiveRegistry.description}
-          </p>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="border border-green-700/80 bg-black/80 rounded-md p-4 flex flex-col justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold uppercase tracking-wide text-green-300 mb-1">
-                  {registry.archiveRegistry.readyToPlay.label}
-                </h3>
-                <p className="text-[11px] font-mono text-amber-300 mb-2 break-all">
-                  {registry.archiveRegistry.readyToPlay.fileName}
-                </p>
-                <p className="text-xs text-green-400/90 leading-relaxed">
-                  {registry.archiveRegistry.readyToPlay.note}
-                </p>
-              </div>
-              <a
-                id="Download_Ready_To_Play_Bundle_Link"
-                href={resolveArchiveHref(
-                  registry.archiveRegistry.readyToPlay.url,
-                  registry.archiveRegistry.readyToPlay.fileName
-                )}
-                download={registry.archiveRegistry.readyToPlay.fileName}
-                onClick={() => playProceduralSound("tick")}
-                className="cursor-pointer bg-green-600 hover:bg-green-500 text-black font-bold uppercase tracking-wider px-4 py-2.5 rounded text-xs text-center transition-colors min-h-[44px] flex items-center justify-center"
+            {registry.navigation.links.map((link, idx) => (
+              <li
+                key={idx}
+                className={`list-none ${link.border ? "sm:border-l sm:border-green-900 sm:pl-5" : ""}`}
               >
-                Download Ready-To-Play Bundle
-              </a>
-            </div>
-
-            <div className="border border-emerald-700/80 bg-black/80 rounded-md p-4 flex flex-col justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold uppercase tracking-wide text-emerald-300 mb-1">
-                  {registry.archiveRegistry.adFreeSource.label}
-                </h3>
-                <p className="text-[11px] font-mono text-amber-300 mb-2 break-all">
-                  {registry.archiveRegistry.adFreeSource.fileName}
-                </p>
-                <p className="text-xs text-green-400/90 leading-relaxed">
-                  {registry.archiveRegistry.adFreeSource.note}
-                </p>
-              </div>
-              <a
-                id="Download_Ad_Free_Source_Link"
-                href={resolveArchiveHref(
-                  registry.archiveRegistry.adFreeSource.url,
-                  registry.archiveRegistry.adFreeSource.fileName
-                )}
-                download={registry.archiveRegistry.adFreeSource.fileName}
-                onClick={() => playProceduralSound("tick")}
-                className="cursor-pointer bg-emerald-950 hover:bg-emerald-900 border border-emerald-400 text-emerald-200 hover:text-white font-bold uppercase tracking-wider px-4 py-2.5 rounded text-xs text-center transition-colors min-h-[44px] flex items-center justify-center"
-              >
-                Download Ad-Free Source ZIP
-              </a>
-            </div>
-
-            <div className="border border-zinc-700 bg-black/80 rounded-md p-4 flex flex-col justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-bold uppercase tracking-wide text-zinc-200 mb-1">
-                  {registry.archiveRegistry.githubRepo.label}
-                </h3>
-                <p className="text-[11px] font-mono text-green-500 mb-2 break-all">
-                  FairiesDreamsFantasy/Opossum-Ride-Adventure_Beta-Edition
-                </p>
-                <p className="text-xs text-green-400/90 leading-relaxed">
-                  {registry.archiveRegistry.githubRepo.note}
-                </p>
-              </div>
-              <a
-                id="Beta_GitHub_Repo_Link"
-                href={registry.archiveRegistry.githubRepo.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                onClick={() => playProceduralSound("tick")}
-                className="cursor-pointer bg-zinc-900 hover:bg-zinc-800 border border-green-600 text-green-300 hover:text-white font-bold uppercase tracking-wider px-4 py-2.5 rounded text-xs text-center transition-colors min-h-[44px] flex items-center justify-center"
-              >
-                Open Beta Repo on GitHub
-              </a>
-            </div>
-          </div>
-        </section>
-      </main>
-
-      {/* Keyboard Commands Modal */}
-      {showCommandsModal && (
-        <div className="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50 animate-fade-in">
-          <div className="bg-zinc-950 border-2 border-green-700 max-w-2xl w-full rounded-lg p-6 font-mono text-green-300 shadow-[0_0_30px_rgba(34,197,94,0.2)]">
-            <h2 className="text-xl font-bold uppercase tracking-widest text-center border-b border-green-800 pb-3 mb-4 text-green-100">
-              Keyboard Controller Commands
-            </h2>
-            
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed text-left">
-              {/* Column 1: Cedella Layout */}
-              <div className="space-y-3 bg-black/50 p-4 rounded border border-green-950">
-                <h3 className="text-sm font-extrabold uppercase text-green-400 border-b border-green-900 pb-1 mb-2">
-                  Cedella Layout (Default)
-                </h3>
-                <ul className="space-y-2 text-green-300">
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">▲ ArrowUp</kbd> Hold to Move Forward, release to stop</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">▼ ArrowDown</kbd> Move Backward/Reverse</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">◀ / ▶</kbd> Arrow Left/Right to Strafe Lanes</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">Space</kbd> Execute Parabolic Gravity Jump</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">S</kbd> Trigger authentic Opossum Vocal Chatter</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">R</kbd> Speak current location and ridden status</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">o / Shift+O</kbd> Scan nearest + far horizon; press Shift+O to toggle opponents</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">1</kbd> Toggle visual chatter popup alert window</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">Shift+7</kbd> Pause/Resume (&amp; character)</li>
-                </ul>
-              </div>
-
-              {/* Column 2: Arden Denis Layout */}
-              <div className="space-y-3 bg-black/50 p-4 rounded border border-green-950">
-                <h3 className="text-sm font-extrabold uppercase text-green-400 border-b border-green-900 pb-1 mb-2">
-                  Arden Denis Layout
-                </h3>
-                <ul className="space-y-2 text-green-300">
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">W</kbd> Hold W to Move Forward, release to stop</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">S</kbd> Press S to Move Reverse/Backward</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">A / D</kbd> Strafe Left / Right Lanes</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">Space</kbd> Execute Parabolic Gravity Jump</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">L</kbd> Trigger authentic Opossum Vocal Chatter</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">o / Shift+O</kbd> Scan nearest + far horizon; press Shift+O to toggle opponents</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">R</kbd> Speak current location and ridden status</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">T</kbd> Toggle View (POV Perspective / Rider 3D)</li>
-                  <li><kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">1</kbd> Toggle visual chatter popup alert window</li>
-                </ul>
-              </div>
-            </div>
-
-            <div className="mt-4 pt-3 border-t border-green-900/40 text-center text-[11px] text-green-400">
-              <kbd className="bg-green-100/10 px-1.5 py-0.5 border border-green-800 rounded mr-1.5 text-white font-bold font-mono">Ctrl</kbd> Press any time to immediately stop screen-reader speech of this game.
-            </div>
-
-            <div className="mt-6 flex justify-center">
-              <button
-                onClick={() => {
-                  setShowCommandsModal(false);
-                  playProceduralSound("tick");
-                }}
-                className="cursor-pointer bg-green-500 hover:bg-green-400 text-black font-extrabold uppercase px-6 py-2 rounded shadow-lg tracking-wider active:scale-95 transition"
-              >
-                Close Window
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* External AI Modal */}
-      {showAIModal && (
-        <ExternalAIModal onClose={() => setShowAIModal(false)} />
-      )}
-
-      {/* Touchscreen Commands Modal */}
-      {showTouchCommandsModal && (
-        <TouchscreenCommandsModal onClose={() => setShowTouchCommandsModal(false)} />
-      )}
-
-      {/* FOOTER USEFUL LINKS */}
-      <footer className="mt-12 pt-6 border-t border-green-900 text-center md:text-left flex flex-col md:flex-row items-center justify-between gap-6 pb-4">
-        <div>
-          <h2 className="text-sm font-bold tracking-wider text-green-300 uppercase mb-2">Useful Links</h2>
-          <ul id="Footer_Links" className="flex flex-wrap gap-x-6 gap-y-2 justify-center md:justify-start">
-            {registry.footer.usefulLinks.map((link, idx) => (
-              <li key={idx} className="list-none">
-                <a href={link.url} className="text-xs text-green-500 hover:text-white underline">
+                <a
+                  href={link.url}
+                  className="text-xs sm:text-sm text-green-400 hover:text-white transition-colors duration-150 whitespace-nowrap underline-offset-4 hover:underline"
+                >
                   {link.label}
                 </a>
               </li>
             ))}
           </ul>
-        </div>
-        
-        <div className="text-[10px] text-green-700 font-mono text-right">
-          <p>{registry.footer.copyright}</p>
-          <p>{registry.footer.craftsmanship}</p>
-        </div>
-      </footer>
+
+          <form
+            id="Search_Form"
+            action={registry.navigation.search.action}
+            method="get"
+            className="flex items-center gap-2 w-full lg:w-auto"
+            onSubmit={(e) => {
+              if (!searchQuery.trim()) {
+                e.preventDefault();
+              }
+            }}
+          >
+            <label htmlFor="search_input" className="sr-only">Search Arcade</label>
+            <input
+              id="search_input"
+              type="search"
+              name="q"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder={registry.navigation.search.placeholder}
+              className="bg-zinc-950 border border-green-800 px-3 py-2 text-xs text-white placeholder:text-green-700 focus:outline-none focus:border-green-400 flex-1 lg:w-56 min-w-0 min-h-[40px]"
+            />
+            <button
+              type="submit"
+              className="cursor-pointer bg-green-900/80 border border-green-700 hover:bg-green-800 transition-colors duration-150 px-3.5 py-2 text-xs text-green-100 font-semibold whitespace-nowrap shrink-0 min-h-[40px]"
+            >
+              Search
+            </button>
+            <button
+              type="reset"
+              onClick={() => setSearchQuery("")}
+              className="cursor-pointer bg-transparent border border-zinc-800 hover:border-zinc-600 transition-colors duration-150 px-3 py-2 text-xs text-zinc-300 font-medium whitespace-nowrap shrink-0 min-h-[40px]"
+            >
+              Clear
+            </button>
+          </form>
+        </nav>
+
+        {/* MAIN CONTENT */}
+        <main className="flex-grow w-full flex flex-col gap-8">
+          {/* FLAT RESPONSIVE HERO SPLIT */}
+          <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+            <div
+              id="Image_Frame"
+              className="lg:col-span-6 w-full relative aspect-[16/10] lg:aspect-auto lg:min-h-[320px] border border-green-900 bg-black overflow-hidden"
+            >
+              <canvas
+                ref={canvasRef}
+                aria-label="Beta Edition of Opossum Ride Adventure Game View"
+                title="Beta Edition of Opossum Ride Adventure Game View"
+                className="absolute inset-0 w-full h-full block opacity-35"
+              />
+              <img
+                src={opossumRideIllustration}
+                alt="Fairy-Rider wearing a blue onesie riding on the back of an opossum in a glowing green synthwave forest"
+                className="absolute inset-0 w-full h-full object-cover opacity-90 z-10"
+                referrerPolicy="no-referrer"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent px-4 py-3 z-20">
+                <p className="text-xs font-mono tracking-wide text-green-300 font-semibold">
+                  {registry.metadata.subtitle}
+                </p>
+              </div>
+            </div>
+
+            <div className="lg:col-span-6 flex flex-col justify-between gap-5">
+              <div className="space-y-3">
+                <p className="text-base sm:text-lg font-medium text-green-100 leading-relaxed max-w-[68ch]">
+                  {registry.metadata.description}
+                </p>
+                <p className="text-green-400 leading-relaxed text-sm max-w-[68ch]">
+                  {registry.metadata.extendedDescription}
+                </p>
+                <p className="text-green-300/90 leading-relaxed text-sm pt-2 border-t border-green-900/60 max-w-[68ch]">
+                  {registry.metadata.monkeyMooseNotice.split("ANY").map((part, i, arr) => (
+                    <React.Fragment key={i}>
+                      {part}
+                      {i < arr.length - 1 && <span className="text-white font-semibold">ANY</span>}
+                    </React.Fragment>
+                  ))}
+                </p>
+                <p className="text-green-400/90 text-sm max-w-[68ch]">
+                  {registry.metadata.viewOptionsNotice}
+                </p>
+              </div>
+
+              {/* Unboxed flat release metadata line */}
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-mono tabular-nums pt-3 border-t border-green-900/70">
+                <span className="text-red-400 font-semibold">
+                  Version {VersionRegistry.current}
+                </span>
+                <span aria-hidden="true" className="text-green-800">·</span>
+                <span className="text-[#FFD700] font-semibold">
+                  {currentCstDate}
+                </span>
+                <span aria-hidden="true" className="text-green-800">·</span>
+                <span className="text-[#90EE90] font-semibold">
+                  {currentCstTime}
+                </span>
+              </div>
+            </div>
+          </section>
+
+          {/* FLAT RESPONSIVE ACTION SECTION */}
+          <section
+            id="Primary_Button_Section"
+            aria-label="Game actions"
+            className="border-t border-green-900 pt-6 flex flex-col gap-3"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <button
+                id="Start_Game_Button"
+                type="button"
+                onClick={handleStart}
+                className="cursor-pointer bg-green-500 hover:bg-green-400 text-black font-bold tracking-wide px-8 py-3.5 transition-colors duration-150 text-base sm:text-lg min-h-[48px] w-full sm:w-auto whitespace-nowrap"
+              >
+                Start Game
+              </button>
+
+              <button
+                id="Insert_AI_Button"
+                type="button"
+                onClick={() => {
+                  setShowAIModal(true);
+                  playProceduralSound("tick");
+                }}
+                className="cursor-pointer bg-zinc-950 hover:bg-zinc-900 border border-green-600 text-green-200 hover:text-white font-semibold tracking-wide px-6 py-3 transition-colors duration-150 text-sm min-h-[48px] w-full sm:w-auto whitespace-nowrap"
+              >
+                Insert AI
+              </button>
+
+              {isMobilePortraitPhone && (
+                <button
+                  id="Touchscreen_Commands_Button"
+                  type="button"
+                  onClick={() => {
+                    setShowTouchCommandsModal(true);
+                    playProceduralSound("tick");
+                  }}
+                  className="cursor-pointer bg-emerald-950 hover:bg-emerald-900 border border-emerald-500 text-emerald-200 hover:text-white font-semibold tracking-wide px-5 py-3 transition-colors duration-150 text-sm min-h-[48px] w-full sm:w-auto whitespace-nowrap"
+                >
+                  Touchscreen Commands
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <button
+                id="Learn_Game_Sounds_Button"
+                type="button"
+                onClick={() => {
+                  playProceduralSound("tick");
+                  onLearnGameSounds?.();
+                }}
+                className="cursor-pointer bg-zinc-950 hover:bg-amber-950/70 border border-amber-700/80 text-amber-200 hover:text-white font-semibold px-4 py-2.5 transition-colors duration-150 text-sm min-h-[44px] text-left sm:text-center whitespace-nowrap truncate"
+              >
+                Learn Game Sounds
+              </button>
+
+              <button
+                id="Learn_Game_Arenas_Button"
+                type="button"
+                onClick={() => {
+                  playProceduralSound("tick");
+                  onLearnGameArenas?.();
+                }}
+                className="cursor-pointer bg-zinc-950 hover:bg-emerald-950/70 border border-emerald-700/80 text-emerald-200 hover:text-white font-semibold px-4 py-2.5 transition-colors duration-150 text-sm min-h-[44px] text-left sm:text-center whitespace-nowrap truncate"
+              >
+                Learn Game Arenas
+              </button>
+
+              <button
+                id="Learn_Game_Villains_Button"
+                type="button"
+                onClick={() => {
+                  playProceduralSound("tick");
+                  onLearnGameVillains?.();
+                }}
+                className="cursor-pointer bg-zinc-950 hover:bg-red-950/70 border border-red-700/80 text-red-200 hover:text-white font-semibold px-4 py-2.5 transition-colors duration-150 text-sm min-h-[44px] text-left sm:text-center whitespace-nowrap truncate"
+              >
+                Learn Game Villains
+              </button>
+
+              <button
+                id="Keyboard_Commands_Button"
+                type="button"
+                onClick={() => {
+                  setShowCommandsModal(true);
+                  playProceduralSound("tick");
+                }}
+                className="cursor-pointer bg-zinc-950 hover:bg-zinc-900 border border-green-800 text-green-300 hover:text-white font-semibold px-4 py-2.5 transition-colors duration-150 text-sm min-h-[44px] text-left sm:text-center whitespace-nowrap truncate"
+              >
+                Keyboard Commands
+              </button>
+            </div>
+          </section>
+
+          {/* FLAT BETA EDITION DOWNLOADS & ARCHIVE REGISTRY */}
+          <section
+            id="Beta_Download_Registry_Section"
+            aria-labelledby="Beta_Download_Registry_Heading"
+            className="border-t border-green-900 pt-8"
+          >
+            <div className="mb-6 max-w-2xl">
+              <p className="text-xs font-mono text-green-500 mb-1">
+                {registry.archiveRegistry.header}
+              </p>
+              <h2
+                id="Beta_Download_Registry_Heading"
+                className="text-xl sm:text-2xl font-bold text-green-200 mb-2 text-balance"
+              >
+                {registry.archiveRegistry.title}
+              </h2>
+              <p className="text-sm text-green-400 leading-relaxed">
+                {registry.archiveRegistry.description}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+              <div className="border-t border-green-800 pt-4 flex flex-col justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-bold text-green-200 mb-1">
+                    {registry.archiveRegistry.readyToPlay.label}
+                  </h3>
+                  <p className="text-xs font-mono text-amber-300 mb-2 break-all">
+                    {registry.archiveRegistry.readyToPlay.fileName}
+                  </p>
+                  <p className="text-xs text-green-400/90 leading-relaxed">
+                    {registry.archiveRegistry.readyToPlay.note}
+                  </p>
+                </div>
+                <a
+                  id="Download_Ready_To_Play_Bundle_Link"
+                  href={resolveArchiveHref(
+                    registry.archiveRegistry.readyToPlay.url,
+                    registry.archiveRegistry.readyToPlay.fileName
+                  )}
+                  download={registry.archiveRegistry.readyToPlay.fileName}
+                  onClick={() => playProceduralSound("tick")}
+                  className="cursor-pointer bg-green-600 hover:bg-green-500 text-black font-bold px-4 py-2.5 text-xs text-center transition-colors min-h-[44px] flex items-center justify-center whitespace-nowrap"
+                >
+                  Download Ready-To-Play Bundle
+                </a>
+              </div>
+
+              <div className="border-t border-emerald-800 pt-4 flex flex-col justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-bold text-emerald-200 mb-1">
+                    {registry.archiveRegistry.adFreeSource.label}
+                  </h3>
+                  <p className="text-xs font-mono text-amber-300 mb-2 break-all">
+                    {registry.archiveRegistry.adFreeSource.fileName}
+                  </p>
+                  <p className="text-xs text-green-400/90 leading-relaxed">
+                    {registry.archiveRegistry.adFreeSource.note}
+                  </p>
+                </div>
+                <a
+                  id="Download_Ad_Free_Source_Link"
+                  href={resolveArchiveHref(
+                    registry.archiveRegistry.adFreeSource.url,
+                    registry.archiveRegistry.adFreeSource.fileName
+                  )}
+                  download={registry.archiveRegistry.adFreeSource.fileName}
+                  onClick={() => playProceduralSound("tick")}
+                  className="cursor-pointer bg-zinc-950 hover:bg-emerald-950 border border-emerald-600 text-emerald-200 hover:text-white font-bold px-4 py-2.5 text-xs text-center transition-colors min-h-[44px] flex items-center justify-center whitespace-nowrap"
+                >
+                  Download Ad-Free Source ZIP
+                </a>
+              </div>
+
+              <div className="border-t border-zinc-700 pt-4 flex flex-col justify-between gap-4">
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-200 mb-1">
+                    {registry.archiveRegistry.githubRepo.label}
+                  </h3>
+                  <p className="text-xs font-mono text-green-400 mb-2 break-all">
+                    FairiesDreamsFantasy/Opossum-Ride-Adventure_Beta-Edition
+                  </p>
+                  <p className="text-xs text-green-400/90 leading-relaxed">
+                    {registry.archiveRegistry.githubRepo.note}
+                  </p>
+                </div>
+                <a
+                  id="Beta_GitHub_Repo_Link"
+                  href={registry.archiveRegistry.githubRepo.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => playProceduralSound("tick")}
+                  className="cursor-pointer bg-zinc-950 hover:bg-zinc-900 border border-green-700 text-green-200 hover:text-white font-bold px-4 py-2.5 text-xs text-center transition-colors min-h-[44px] flex items-center justify-center whitespace-nowrap"
+                >
+                  Open Beta Repo on GitHub
+                </a>
+              </div>
+            </div>
+          </section>
+        </main>
+
+        {/* Keyboard Commands Modal */}
+        {showCommandsModal && (
+          <div className="fixed inset-0 bg-black/85 flex items-center justify-center p-4 z-50">
+            <div className="bg-zinc-950 border border-green-700 max-w-3xl w-full max-h-[90dvh] overflow-y-auto p-5 sm:p-6 font-mono text-green-300">
+              <h2 className="text-lg sm:text-xl font-bold text-center border-b border-green-900 pb-3 mb-5 text-green-100">
+                Keyboard Controller Commands
+              </h2>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-xs leading-relaxed text-left">
+                <div className="space-y-3">
+                  <h3 className="text-sm font-bold text-green-300 border-b border-green-900/70 pb-1.5">
+                    Cedella Layout (Default)
+                  </h3>
+                  <ul className="space-y-2 text-green-300">
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">▲ ArrowUp</kbd> Hold to Move Forward, release to stop</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">▼ ArrowDown</kbd> Move Backward/Reverse</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">◀ / ▶</kbd> Arrow Left/Right to Strafe Lanes</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">Space</kbd> Execute Parabolic Gravity Jump</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">S</kbd> Trigger authentic Opossum Vocal Chatter</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">R</kbd> Speak current location and ridden status</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">o / Shift+O</kbd> Scan nearest + far horizon; press Shift+O to toggle opponents</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">1</kbd> Toggle visual chatter popup alert window</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">Shift+7</kbd> Pause/Resume (&amp; character)</li>
+                  </ul>
+                </div>
+
+                <div className="space-y-3 md:border-l md:border-green-900/70 md:pl-6">
+                  <h3 className="text-sm font-bold text-green-300 border-b border-green-900/70 pb-1.5">
+                    Arden Denis Layout
+                  </h3>
+                  <ul className="space-y-2 text-green-300">
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">W</kbd> Hold W to Move Forward, release to stop</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">S</kbd> Press S to Move Reverse/Backward</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">A / D</kbd> Strafe Left / Right Lanes</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">Space</kbd> Execute Parabolic Gravity Jump</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">L</kbd> Trigger authentic Opossum Vocal Chatter</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">o / Shift+O</kbd> Scan nearest + far horizon; press Shift+O to toggle opponents</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">R</kbd> Speak current location and ridden status</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">T</kbd> Toggle View (POV Perspective / Rider 3D)</li>
+                    <li><kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">1</kbd> Toggle visual chatter popup alert window</li>
+                  </ul>
+                </div>
+              </div>
+
+              <div className="mt-5 pt-3 border-t border-green-900/60 text-center text-xs text-green-400">
+                <kbd className="bg-zinc-900 px-1.5 py-0.5 border border-green-800 mr-1.5 text-white font-bold font-mono">Ctrl</kbd> Press any time to immediately stop screen-reader speech of this game.
+              </div>
+
+              <div className="mt-5 flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowCommandsModal(false);
+                    playProceduralSound("tick");
+                  }}
+                  className="cursor-pointer bg-green-500 hover:bg-green-400 text-black font-bold px-6 py-2.5 min-h-[44px] transition-colors"
+                >
+                  Close Window
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* External AI Modal */}
+        {showAIModal && (
+          <ExternalAIModal onClose={() => setShowAIModal(false)} />
+        )}
+
+        {/* Touchscreen Commands Modal */}
+        {showTouchCommandsModal && (
+          <TouchscreenCommandsModal onClose={() => setShowTouchCommandsModal(false)} />
+        )}
+
+        {/* FOOTER */}
+        <footer className="mt-10 pt-6 border-t border-green-900 flex flex-col md:flex-row items-center md:items-end justify-between gap-4 text-center md:text-left">
+          <div>
+            <h2 className="text-xs font-bold tracking-wide text-green-300 mb-2">Useful Links</h2>
+            <ul id="Footer_Links" className="flex flex-wrap gap-x-5 gap-y-2 justify-center md:justify-start">
+              {registry.footer.usefulLinks.map((link, idx) => (
+                <li key={idx} className="list-none">
+                  <a href={link.url} className="text-xs text-green-500 hover:text-white underline-offset-4 hover:underline">
+                    {link.label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div className="text-xs text-green-700 font-mono text-center md:text-right">
+            <p>{registry.footer.copyright}</p>
+            <p>{registry.footer.craftsmanship}</p>
+          </div>
+        </footer>
+      </div>
     </div>
   );
 };

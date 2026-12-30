@@ -734,3 +734,38 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Arena Re-Exports**: Added `export * from "./Description";` to all 18 Arena `index.tsx` modules (`Garden`, 5 Garden sub-arenas, `The_Grand_Orchard`, `Cave`, 4 `Wilderness` arenas, `Farm`, and 5 `Simulated_*_Mine` arenas).
 - **Vite & Sentinel**: Set `optimizeDeps.entries: ["index.html"]` in `vite.config.ts` and excluded non-root `AGENTS.md` files from `checkoutMissingFromRef` in `scripts/server-sentinel.js`; cleared 13 restored subdirectory `AGENTS.md` files so only root `AGENTS.md` remains.
 
+---
+
+## 47. Scientific Pre-Flight Server Sentinel Upgrade (`scripts/server-sentinel.js`, `v0.1.2 Beta`)
+- **Atomic Boot Lock & Signal Safety**: Restored PID-verified `wx` boot locking with stale-lock reclamation (`45 s`), `Atomics.wait` backoff, and `SIGINT`/`SIGTERM` lock cleanup.
+- **Isolated Recovery & Invariants**: Uses PID-scoped temp `GIT_INDEX_FILE` for both `origin/main` and `UPSTREAM_FALLBACK_URL`, normalizes `www.`/trailing-slash URLs (`OPOSSUM_REPO_URL` / `OPOSSUM_UPSTREAM_FALLBACK_URL`), blocks non-root `AGENTS.md` restoration, enforces anti-shadow stem checks (`hasShadowStemOnDisk`), and skips stale `dist/` and `public/assets/` fallback paths case-insensitively.
+- **Metrics, Audit Mode & Templates**: Verifies `MIN_EXPECTED_SRC_FILES = 3500` alongside all 15 `CRITICAL_SOURCE_PATHS` and duplicate stems, adds read-only `--audit` / `--check-only` mode, and syncs self-healing `vite.config.ts` and `tsconfig.json` templates (`criticalPaths=15/15, srcFiles=4070/3500, duplicateStems=0`).
+
+---
+
+## 48. Full Beta Edition Nested Tree Restore (`be147b66`) & Same-Repo Sentinel Lock (`v0.1.2 Beta`)
+- **Nested Restore**: Restored 1,985 missing original nested files from `be147b6646bb0fc9cb8bdced0a8575070d0b9b80` non-destructively (preserving all v0.1.2 Beta edits, blocking 25 duplicate-stem shadow files, skipping 5,443 non-root `AGENTS.md` files). Workspace now holds 6,055 functional `src/` files with 0 duplicate stems and only root `/AGENTS.md`.
+- **Same-Repo Sentinel (`scripts/server-sentinel.js`)**: Removed the foreign `Opossum-Ride-Adventure.git` fallback; Sentinel now uses strictly `Opossum-Ride-Adventure_Beta-Edition.git` (`origin/main` -> same-repo `be147b6646bb0fc9cb8bdced0a8575070d0b9b80`), protects `scripts/server-sentinel.js` from ever being overridden during recovery, and enforces `MIN_EXPECTED_SRC_FILES = 5500`.
+
+---
+
+## 49. Flat Responsive Landing Page & Play Area Refactor (`v0.1.2 Beta`)
+- **Landing Page (`System/UI/Landing_Page/index.tsx`)**: Single-elevation responsive layout (`min-h-dvh`, `lg:grid-cols-12` hero split, unboxed Version/Date/Time tabular-nums strip, responsive flat action grid, hairline-divided Beta downloads section, scrollable Keyboard Commands modal) with all original IDs, handlers, links, and canvas animation preserved.
+- **Play Area (`System/UI/Play_Area/`, `System/Components/HUD/Crafted/`)**: Fluid `aspect-[21/10] max-h-[62dvh]` canvas frame preserving `840×400` internal geometry; flattened desktop/theme HUDs, `VisualHUD`, `StatusFeed`, and `Mobile_Portrait_4_Phone`, `Mobile_Landscape_4_Phones`, and `Portrait_Orientation_4_Tablets` to `h-dvh`, hairline borders, tabular numerals, zero neon glows/shadows/pulses, and `>= 44px` touch targets.
+
+
+---
+
+## 50. Flat Responsive Opossum & Rider Selection Screens Refactor (`v0.1.2 Beta`)
+
+- **Opossum Selection (`src/System/UI/Opossum_Selection_Screen/`)**: Single-elevation responsive layout (`min-h-dvh`, `max-w-7xl`, `lg:grid-cols-12` preview/details split). Fluid `aspect-[540/318] max-h-[44dvh]` canvas frame with internal `540×318` drawing logic untouched. Replaced thick magenta tab borders with underline tabs (`min-h-[44px]`), replaced dynamic Tailwind classes in crafted grid with static flat Jill/Jack classes, flattened Compact steeds header/filters/grid (all ear/stripe/dot previews and Web Audio triggers preserved), flattened pagination bars, replaced nested spec boxes with hairline `<dl>` rows using `tabular-nums`, and flattened `Mobile_Portrait_4_Phone` to `h-dvh` with flat hairline list rows and `>= 44px` touch targets.
+- **Rider Selection (`src/System/UI/Rider/Selection_Screen/`, `src/System/UI/Rider_Selection_Screen/`)**: Matte `#090514` `min-h-dvh` shell without sky gradient or radial ambient glow overlay; flattened header, footer, underline `Primary` tab, hairline `<dl>` Rider Description grid, flat `Next >` button, and shadow-free 8×6 checked quilt grid (`hidden md:block` on empty decorative quilt tiles to prevent excessive mobile scrolling while keeping the full 8×6 desktop layout intact).
+
+
+---
+
+## 51. Selective Scientific Flattening of `System/AI/External/Gemini` (`v0.1.2 Beta`)
+
+- **Orphaned Duplicate Cleanup**: Verified 100% named-export parity (0 missing exports) across 19 already-flattened Gemini subsystem entry files (`Arenas`, `Building_Blocks`, `Category/Accessibility`, `Ceiling`, `Characters`, `Doors`, `Elevators`, `Flooring`, `Input`, `Items`, `Obstacles`, `Ramps_and_Stairways`, `Registry`, `Sound`, `UI`, `Visuals`, `Walls_and_Barriers`, `Windows`, `World`). Removed **937** orphaned nested `.ts`/`.tsx` files, **23** SPDX-only duplicate nested native kernel files (keeping parent `GPL-3.0-or-later` copies), and **14** zero-import dead barrel redirects (`Input/Voice/index.tsx`, `Category/Accessibility/Narration/index.ts`, `Visuals/{SD..1024K}/index.tsx`), and pruned **944** empty nested directories.
+- **Preserved Subsystems**: Kept `Engine/`, `Safety/`, `Fun/`, `Smart_Arenas/`, `Audio_Synth/`, `Smart_Levels/`, `YouTube/`, `Shopping/`, `Play/`, `Live/`, `GCP/`, `Maps/`, `Cloud_Storage/`, `Hardware_Virtualization/`, and `Workspace/` intact due to active multi-file architecture and security sentinel imports (`Integrity_Web.ts`, `Structure_Mirror.ts`).
+- **Sentinel Guard (`scripts/server-sentinel.js`)**: Updated `MIN_EXPECTED_SRC_FILES` to `4800` and added `isOrphanedInsideFlattenedGemini()` to block fallback recovery from re-introducing nested orphans inside the 19 flattened subsystems while preserving root/entry recovery.
