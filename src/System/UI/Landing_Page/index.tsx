@@ -188,18 +188,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
   }, []);
 
   const { LandingPage: registry } = SystemRegistry;
-  const isOfflineOrAdFreeBuild =
+  const isOfflineAdFreeZipBuild =
     (typeof __OPOSSUM_AD_FREE_BUILD__ !== "undefined" && __OPOSSUM_AD_FREE_BUILD__ === true) ||
+    (typeof window !== "undefined" && window.location.protocol === "file:");
+
+  const isOfflineOrAdFreeBuild =
+    isOfflineAdFreeZipBuild ||
     (typeof window !== "undefined" &&
-      (window.location.protocol === "file:" ||
-        (typeof window.navigator !== "undefined" && window.navigator.onLine === false)));
+      typeof window.navigator !== "undefined" &&
+      window.navigator.onLine === false);
 
   const resolveArchiveHref = (relativeUrl: string, fileName: string) => {
     if (isOfflineOrAdFreeBuild) {
       return `${registry.archiveRegistry.hostedBetaBaseUrl}/${fileName}`;
     }
     const separator = relativeUrl.includes("?") ? "&" : "?";
-    return `${relativeUrl}${separator}v=${encodeURIComponent(VersionRegistry.current)}&fmt=4`;
+    return `${relativeUrl}${separator}v=${encodeURIComponent(VersionRegistry.current)}&fmt=5`;
   };
 
   const handleArchiveDownload = async (
@@ -303,13 +307,18 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
     <div className="min-h-dvh bg-black text-green-400 font-sans flex flex-col">
       <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-6 flex flex-col flex-grow">
         {/* LANDING PAGE HEADER */}
-        <header className="pb-4 border-b border-green-900 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2">
+        <header
+          className={`pb-4 border-b border-green-900 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-2 ${
+            isOfflineAdFreeZipBuild ? "mb-6" : ""
+          }`}
+        >
           <h1 className="text-[clamp(1.75rem,3.6vw,3rem)] font-extrabold tracking-tight text-green-300 leading-[1.08] text-balance">
             Beta Edition of {registry.metadata.title}
           </h1>
         </header>
 
-        {/* NAVIGATION & SEARCH */}
+        {/* NAVIGATION & SEARCH (server-hosted build only; omitted in offline ad-free ZIP) */}
+        {!isOfflineAdFreeZipBuild && (
         <nav
           id="Navigation"
           aria-label="Primary navigation"
@@ -370,6 +379,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
             </button>
           </form>
         </nav>
+        )}
 
         {/* MAIN CONTENT */}
         <main className="flex-grow w-full flex flex-col gap-8">
@@ -748,19 +758,25 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
         )}
 
         {/* FOOTER */}
-        <footer className="mt-10 pt-6 border-t border-green-900 flex flex-col md:flex-row items-center md:items-end justify-between gap-4 text-center md:text-left">
-          <div>
-            <h2 className="text-xs font-bold tracking-wide text-green-300 mb-2">Useful Links</h2>
-            <ul id="Footer_Links" className="flex flex-wrap gap-x-5 gap-y-2 justify-center md:justify-start">
-              {registry.footer.usefulLinks.map((link, idx) => (
-                <li key={idx} className="list-none">
-                  <a href={link.url} className="text-xs text-green-500 hover:text-white underline-offset-4 hover:underline">
-                    {link.label}
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <footer
+          className={`mt-10 pt-6 border-t border-green-900 flex flex-col md:flex-row items-center md:items-end gap-4 text-center md:text-left ${
+            isOfflineAdFreeZipBuild ? "md:justify-end" : "justify-between"
+          }`}
+        >
+          {!isOfflineAdFreeZipBuild && (
+            <div>
+              <h2 className="text-xs font-bold tracking-wide text-green-300 mb-2">Useful Links</h2>
+              <ul id="Footer_Links" className="flex flex-wrap gap-x-5 gap-y-2 justify-center md:justify-start">
+                {registry.footer.usefulLinks.map((link, idx) => (
+                  <li key={idx} className="list-none">
+                    <a href={link.url} className="text-xs text-green-500 hover:text-white underline-offset-4 hover:underline">
+                      {link.label}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="text-xs text-green-700 font-mono text-center md:text-right">
             <p>{registry.footer.copyright}</p>

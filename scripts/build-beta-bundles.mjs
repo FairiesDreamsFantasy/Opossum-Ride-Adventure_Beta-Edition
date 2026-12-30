@@ -30,7 +30,7 @@ const READY_BUNDLE_ROOT = 'Beta_Edition_Of_Opossum_Ride_Adventure';
 const AD_FREE_SOURCE_ZIP = 'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip';
 const AD_FREE_SOURCE_ROOT = 'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source';
 const MANIFEST_PATH = path.join(DIST_DIR, '.beta-bundles-manifest.json');
-const ARCHIVE_FORMAT_VERSION = 4;
+const ARCHIVE_FORMAT_VERSION = 5;
 
 const ARGS = new Set(process.argv.slice(2));
 const READY_ONLY = ARGS.has('--ready-only');

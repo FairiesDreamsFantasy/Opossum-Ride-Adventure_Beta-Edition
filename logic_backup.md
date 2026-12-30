@@ -802,3 +802,8 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 
 - **Root Cause**: `viteBuild` inside `scripts/build-beta-bundles.mjs` emitted `jsxDEV` calls when inherited `process.env.NODE_ENV` was not `'production'`, crashing with `TypeError: d.jsxDEV is not a function` against React's production runtime.
 - **Fix**: Set `process.env.NODE_ENV = 'production'` around `viteBuild` (restored in `finally`), configured `esbuild: { jsx: 'automatic', jsxDev: false }` and `react({ jsxRuntime: 'automatic' })`, added an automated assertion blocking `jsxDEV` in `Assets/JS/index.js`, and bumped `ARCHIVE_FORMAT_VERSION` to `4` (`server.ts`, `Landing_Page/index.tsx`).
+
+
+## 57. Offline Ad-Free ZIP Navigation & Footer Link Removal (`v0.1.2 Beta`)
+
+- **Strict Separation (`src/System/UI/Landing_Page/index.tsx`)**: Introduced `isOfflineAdFreeZipBuild` (true only when `__OPOSSUM_AD_FREE_BUILD__ === true` or opened via `file:`). Conditionally hides `<nav id="Navigation">` (links + search) and the footer `Useful Links` list (`#Footer_Links`) exclusively in the offline ad-free ZIP build, adding `mb-6` on `<header>` and `md:justify-end` on `<footer>` for clean spacing. The server-hosted version (`http:`/`https:` with `__OPOSSUM_AD_FREE_BUILD__ === false`) retains all navigation and footer links unchanged. Bumped `ARCHIVE_FORMAT_VERSION` to `5` (`scripts/build-beta-bundles.mjs`, `server.ts`, `?fmt=5`).

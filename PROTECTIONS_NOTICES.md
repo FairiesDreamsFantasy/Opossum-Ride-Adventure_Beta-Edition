@@ -601,3 +601,9 @@ To protect the standardization of the accessibility system, the following mandat
 
 *   **Root Cause**: When Vite compiled the offline IIFE bundle inside the dev process, `process.env.NODE_ENV` caused React's JSX transform to emit `jsxDEV` calls while React resolved to its production runtime (which exports `jsx`/`jsxs` only), throwing `TypeError: d.jsxDEV is not a function` at startup.
 *   **Fix (`scripts/build-beta-bundles.mjs`, `server.ts`, `src/System/UI/Landing_Page/index.tsx`)**: Explicitly set `process.env.NODE_ENV = 'production'` (restored in `finally`), passed `esbuild: { jsx: 'automatic', jsxDev: false }` and `react({ jsxRuntime: 'automatic' })`, added a hard build-time assertion rejecting `jsxDEV` in the compiled offline bundle, and bumped `ARCHIVE_FORMAT_VERSION` / `?fmt=4`.
+
+
+### 55. Offline Ad-Free ZIP Navigation & Footer Link Removal (`v0.1.2 Beta`)
+
+*   **Strict Offline-Only Scoping (`src/System/UI/Landing_Page/index.tsx`)**: Added `isOfflineAdFreeZipBuild` (`__OPOSSUM_AD_FREE_BUILD__ === true` or `window.location.protocol === "file:"`) so the top navigation/search bar (`#Navigation`) and footer `Useful Links` section (`#Footer_Links`) are omitted **only** in the offline ad-free ZIP bundle. The live server-hosted version keeps all navigation and footer links intact (even during temporary offline browser blips).
+*   **Archive Format Bump (`scripts/build-beta-bundles.mjs`, `server.ts`, `Landing_Page/index.tsx`)**: Bumped `ARCHIVE_FORMAT_VERSION` / `?fmt=5` so users immediately receive the updated offline bundle.

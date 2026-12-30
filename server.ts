@@ -495,7 +495,7 @@ async function startServer() {
         const entry = manifest?.[spec.manifestKey];
         const currentFingerprint = await computeCurrentFingerprint();
 
-        const REQUIRED_ARCHIVE_FORMAT_VERSION = 4;
+        const REQUIRED_ARCHIVE_FORMAT_VERSION = 5;
         let needsBuild = !fs.existsSync(distArchivePath) || !hasValidZipMagic(distArchivePath);
         if (!needsBuild) {
           const stat = fs.statSync(distArchivePath);
