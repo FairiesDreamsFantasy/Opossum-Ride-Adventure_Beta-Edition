@@ -44,44 +44,46 @@ function copyDirectory(srcDir, destDir) {
   }
 }
 
-if (fs.existsSync('dist')) {
+const DIST_DIR = process.env.BUILD_OUT_DIR || 'dist';
+
+if (fs.existsSync(DIST_DIR)) {
   // 1. Clean redundant nested folders inside dist if present
-  if (fs.existsSync('dist/Opossum_Ride_Adventure')) {
-    fs.rmSync('dist/Opossum_Ride_Adventure', { recursive: true, force: true });
-    console.log('Removed bloated nested dist/Opossum_Ride_Adventure directory');
+  if (fs.existsSync(path.join(DIST_DIR, 'Opossum_Ride_Adventure'))) {
+    fs.rmSync(path.join(DIST_DIR, 'Opossum_Ride_Adventure'), { recursive: true, force: true });
+    console.log(`Removed bloated nested ${DIST_DIR}/Opossum_Ride_Adventure directory`);
   }
-  if (fs.existsSync('dist/Beta_Edition_of_Opossum_Ride_Adventure')) {
-    fs.rmSync('dist/Beta_Edition_of_Opossum_Ride_Adventure', { recursive: true, force: true });
-    console.log('Removed non-standard nested dist/Beta_Edition_of_Opossum_Ride_Adventure directory');
+  if (fs.existsSync(path.join(DIST_DIR, 'Beta_Edition_of_Opossum_Ride_Adventure'))) {
+    fs.rmSync(path.join(DIST_DIR, 'Beta_Edition_of_Opossum_Ride_Adventure'), { recursive: true, force: true });
+    console.log(`Removed non-standard nested ${DIST_DIR}/Beta_Edition_of_Opossum_Ride_Adventure directory`);
   }
 
   // 2. Remove any legacy shadow zip archives from dist while preserving official Beta download bundles
-  const distEntries = fs.readdirSync('dist');
+  const distEntries = fs.readdirSync(DIST_DIR);
   for (const f of distEntries) {
     if (f.endsWith('.zip') && LEGACY_SHADOW_ARCHIVES.has(f.toLowerCase())) {
-      fs.rmSync(path.join('dist', f), { force: true });
+      fs.rmSync(path.join(DIST_DIR, f), { force: true });
       console.log(`Removed legacy shadow zip archive: ${f}`);
     }
   }
 
-  // 3. Sync public/Assets into dist/Assets (C/, Python/, Web_Assembly/, Images/, JS/, CSS/)
+  // 3. Sync public/Assets into <DIST_DIR>/Assets (C/, Python/, Web_Assembly/, Images/, JS/, CSS/)
   if (fs.existsSync('public/Assets')) {
-    copyDirectory('public/Assets', 'dist/Assets');
+    copyDirectory('public/Assets', path.join(DIST_DIR, 'Assets'));
   }
 
   // 4. Ensure CSS availability at Assets/CSS/style.css from fresh compiled stylesheet
-  if (fs.existsSync('dist/Assets/CSS/index.css')) {
-    copyFile('dist/Assets/CSS/index.css', 'dist/Assets/CSS/style.css');
-  } else if (fs.existsSync('dist/CSS/style.css')) {
-    copyFile('dist/CSS/style.css', 'dist/Assets/CSS/style.css');
+  if (fs.existsSync(path.join(DIST_DIR, 'Assets/CSS/index.css'))) {
+    copyFile(path.join(DIST_DIR, 'Assets/CSS/index.css'), path.join(DIST_DIR, 'Assets/CSS/style.css'));
+  } else if (fs.existsSync(path.join(DIST_DIR, 'CSS/style.css'))) {
+    copyFile(path.join(DIST_DIR, 'CSS/style.css'), path.join(DIST_DIR, 'Assets/CSS/style.css'));
   }
 
   // 5. Sync production .htaccess and VERSION.txt
-  copyFile('public/.htaccess', 'dist/.htaccess');
-  copyFile('public/VERSION.txt', 'dist/VERSION.txt');
+  copyFile('public/.htaccess', path.join(DIST_DIR, '.htaccess'));
+  copyFile('public/VERSION.txt', path.join(DIST_DIR, 'VERSION.txt'));
 
   // 6. Ensure index.html references predictable Assets/JS/* & Assets/CSS/* with clean cache busting
-  const indexPath = 'dist/index.html';
+  const indexPath = path.join(DIST_DIR, 'index.html');
   if (fs.existsSync(indexPath)) {
     let html = fs.readFileSync(indexPath, 'utf8');
 
@@ -96,7 +98,7 @@ if (fs.existsSync('dist')) {
     );
 
     fs.writeFileSync(indexPath, html);
-    console.log('✅ Cleaned, normalized, and verified dist/index.html with cache busting!');
+    console.log(`✅ Cleaned, normalized, and verified ${indexPath} with cache busting!`);
   }
   console.log('✅ Production assets synchronized cleanly!');
 }

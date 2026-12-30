@@ -392,18 +392,150 @@ async function startServer() {
     res.json({ status: "ok", timestamp: new Date().toISOString() });
   });
 
-  // Serve Beta Edition downloadable ZIP bundles in both dev and production modes
-  const betaArchiveFiles = [
-    "Beta_Edition_Of_Opossum_Ride_Adventure.zip",
-    "Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip"
+  // Serve verified, fresh Beta Edition downloadable ZIP bundles in both dev and production modes.
+  // Never call next() on these routes, otherwise Vite/SPA fallback returns index.html as a corrupted .zip file.
+  const betaArchiveSpecs = [
+    {
+      fileName: "Beta_Edition_Of_Opossum_Ride_Adventure.zip",
+      manifestKey: "readyToPlay" as const,
+      buildFlag: "--ready-only"
+    },
+    {
+      fileName: "Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip",
+      manifestKey: "adFreeSource" as const,
+      buildFlag: "--source-only"
+    }
   ];
-  for (const archiveName of betaArchiveFiles) {
-    app.get(`/${archiveName}`, (_req, res, next) => {
-      const distArchivePath = path.join(__dirname, "dist", archiveName);
-      if (fs.existsSync(distArchivePath)) {
-        return res.download(distArchivePath, archiveName);
+  const distDir = path.join(__dirname, "dist");
+  const bundleManifestPath = path.join(distDir, ".beta-bundles-manifest.json");
+  const packagerScriptPath = path.join(__dirname, "scripts", "build-beta-bundles.mjs");
+  const inFlightArchiveBuilds = new Map<string, Promise<void>>();
+
+  const hasValidZipMagic = (filePath: string): boolean => {
+    let fd: number | null = null;
+    try {
+      const stat = fs.statSync(filePath);
+      if (stat.size < 22) return false;
+      fd = fs.openSync(filePath, "r");
+      const header = Buffer.alloc(4);
+      const bytesRead = fs.readSync(fd, header, 0, 4, 0);
+      if (bytesRead < 4) return false;
+      const sig = header.readUInt32LE(0);
+      return sig === 0x04034b50 || sig === 0x06054b50;
+    } catch {
+      return false;
+    } finally {
+      if (fd !== null) {
+        try {
+          fs.closeSync(fd);
+        } catch {
+          // ignore close errors
+        }
       }
-      return next();
+    }
+  };
+
+  const readBundleManifest = (): any => {
+    try {
+      if (fs.existsSync(bundleManifestPath)) {
+        return JSON.parse(fs.readFileSync(bundleManifestPath, "utf8"));
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  };
+
+  const computeCurrentFingerprint = async (): Promise<string | null> => {
+    try {
+      const mod = await import("./scripts/build-beta-bundles.mjs");
+      if (typeof mod.computeSourceFingerprint === "function") {
+        return mod.computeSourceFingerprint();
+      }
+    } catch {
+      return null;
+    }
+    return null;
+  };
+
+  const runPackagerFlag = (buildFlag: string): Promise<void> => {
+    const existing = inFlightArchiveBuilds.get(buildFlag);
+    if (existing) return existing;
+
+    const promise = new Promise<void>((resolve, reject) => {
+      import("child_process")
+        .then(({ execFile }) => {
+          execFile(
+            process.execPath,
+            [packagerScriptPath, buildFlag],
+            { cwd: __dirname, maxBuffer: 16 * 1024 * 1024 },
+            (error, _stdout, stderr) => {
+              if (error) {
+                reject(new Error(stderr?.trim() || error.message));
+              } else {
+                resolve();
+              }
+            }
+          );
+        })
+        .catch(reject);
+    }).finally(() => {
+      inFlightArchiveBuilds.delete(buildFlag);
+    });
+
+    inFlightArchiveBuilds.set(buildFlag, promise);
+    return promise;
+  };
+
+  for (const spec of betaArchiveSpecs) {
+    app.get(`/${spec.fileName}`, async (_req, res) => {
+      const distArchivePath = path.join(distDir, spec.fileName);
+      try {
+        const manifest = readBundleManifest();
+        const entry = manifest?.[spec.manifestKey];
+        const currentFingerprint = await computeCurrentFingerprint();
+
+        let needsBuild = !fs.existsSync(distArchivePath) || !hasValidZipMagic(distArchivePath);
+        if (!needsBuild) {
+          const stat = fs.statSync(distArchivePath);
+          if (!entry || entry.size !== stat.size) {
+            needsBuild = true;
+          } else if (currentFingerprint && entry.sourceFingerprint !== currentFingerprint) {
+            needsBuild = true;
+          }
+        }
+
+        if (needsBuild) {
+          await runPackagerFlag(spec.buildFlag);
+        }
+
+        if (!fs.existsSync(distArchivePath) || !hasValidZipMagic(distArchivePath)) {
+          return res.status(503).json({
+            error: `Archive ${spec.fileName} is unavailable after verification.`
+          });
+        }
+
+        const freshManifest = readBundleManifest();
+        const freshEntry = freshManifest?.[spec.manifestKey];
+        const stat = fs.statSync(distArchivePath);
+
+        res.setHeader("Content-Type", "application/zip");
+        res.setHeader("Content-Disposition", `attachment; filename="${spec.fileName}"`);
+        res.setHeader("Content-Length", String(stat.size));
+        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+        res.setHeader("Pragma", "no-cache");
+        res.setHeader("X-Content-Type-Options", "nosniff");
+        if (freshEntry?.sha256) {
+          res.setHeader("ETag", `"${freshEntry.sha256}"`);
+        }
+
+        return res.sendFile(distArchivePath);
+      } catch (err: any) {
+        console.error(`[Beta Archive Download Error] ${spec.fileName}:`, err?.message || err);
+        return res.status(503).json({
+          error: `Failed to prepare ${spec.fileName}: ${err?.message || "unknown error"}`
+        });
+      }
     });
   }
 
