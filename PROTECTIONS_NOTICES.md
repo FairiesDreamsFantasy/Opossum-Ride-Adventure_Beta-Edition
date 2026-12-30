@@ -595,3 +595,9 @@ To protect the standardization of the accessibility system, the following mandat
 
 *   **Root Cause**: After downloading cleanly on Chrome OS, opening the extracted `index.html` directly over `file://` failed with a CORS error (`from origin 'null'`) because Vite's default web build emits ES modules (`<script type="module" crossorigin>`) and `<link rel="modulepreload">` tags, which Chromium blocks on `file://`.
 *   **Classic IIFE Offline Build (`scripts/build-beta-bundles.mjs`, `server.ts`, `src/System/UI/Landing_Page/index.tsx`)**: Compiled the Ready-To-Play offline archive (`archiveFormatVersion: 3`, `?fmt=3`) via programmatic `viteBuild` in `production` mode with `format: 'iife'` and `inlineDynamicImports: true` into a single classic `Assets/JS/index.js` script (`0` `import.meta`, `0` dynamic `import()`, `node --check` exit `0`). Stripped `type="module"`, `crossorigin`, and `modulepreload` from the packaged `index.html`, converted the entry script to `<script defer src="./Assets/JS/index.js">`, and added automated assertions blocking regressions. Live web build config (`vite.config.ts`) remains completely untouched.
+
+
+### 54. Offline Bundle Production JSX Runtime Fix (`v0.1.2 Beta`)
+
+*   **Root Cause**: When Vite compiled the offline IIFE bundle inside the dev process, `process.env.NODE_ENV` caused React's JSX transform to emit `jsxDEV` calls while React resolved to its production runtime (which exports `jsx`/`jsxs` only), throwing `TypeError: d.jsxDEV is not a function` at startup.
+*   **Fix (`scripts/build-beta-bundles.mjs`, `server.ts`, `src/System/UI/Landing_Page/index.tsx`)**: Explicitly set `process.env.NODE_ENV = 'production'` (restored in `finally`), passed `esbuild: { jsx: 'automatic', jsxDev: false }` and `react({ jsxRuntime: 'automatic' })`, added a hard build-time assertion rejecting `jsxDEV` in the compiled offline bundle, and bumped `ARCHIVE_FORMAT_VERSION` / `?fmt=4`.

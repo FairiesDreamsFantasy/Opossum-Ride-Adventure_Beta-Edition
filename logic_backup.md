@@ -796,3 +796,9 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 
 - **Root Cause**: Chrome OS blocks `<script type="module" crossorigin>` and `modulepreload` when opening extracted HTML files directly via `file://` (origin `'null'` CORS policy).
 - **Offline Build Pipeline (`scripts/build-beta-bundles.mjs`)**: Added `runOfflineBundleBuild` using Vite's programmatic `build()` API (`configFile: false`, `mode: 'production'`, `format: 'iife'`, `inlineDynamicImports: true`, `cssCodeSplit: false`, `modulePreload: false`) so all app code and dynamic chunks compile into one classic `Assets/JS/index.js` bundle compatible with direct `file://` execution. Rewrites packaged `index.html` to remove `crossorigin`, `modulepreload`, and `type="module"`, loads `<script defer src="./Assets/JS/index.js"></script>`, strips local query strings, and asserts zero `type="module"`/`crossorigin`/`modulepreload`/`import.meta`. Bumped `ARCHIVE_FORMAT_VERSION` to `3` (`server.ts`, `Landing_Page/index.tsx`). `PhysicsWasmBridge` already degrades safely to 64-bit float JS math when `/Assets/Web_Assembly/index.wasm` cannot be fetched over `file://`.
+
+
+## 56. Offline Bundle Production JSX Runtime Fix (`v0.1.2 Beta`)
+
+- **Root Cause**: `viteBuild` inside `scripts/build-beta-bundles.mjs` emitted `jsxDEV` calls when inherited `process.env.NODE_ENV` was not `'production'`, crashing with `TypeError: d.jsxDEV is not a function` against React's production runtime.
+- **Fix**: Set `process.env.NODE_ENV = 'production'` around `viteBuild` (restored in `finally`), configured `esbuild: { jsx: 'automatic', jsxDev: false }` and `react({ jsxRuntime: 'automatic' })`, added an automated assertion blocking `jsxDEV` in `Assets/JS/index.js`, and bumped `ARCHIVE_FORMAT_VERSION` to `4` (`server.ts`, `Landing_Page/index.tsx`).

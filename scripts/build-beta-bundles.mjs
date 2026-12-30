@@ -30,7 +30,7 @@ const READY_BUNDLE_ROOT = 'Beta_Edition_Of_Opossum_Ride_Adventure';
 const AD_FREE_SOURCE_ZIP = 'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip';
 const AD_FREE_SOURCE_ROOT = 'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source';
 const MANIFEST_PATH = path.join(DIST_DIR, '.beta-bundles-manifest.json');
-const ARCHIVE_FORMAT_VERSION = 3;
+const ARCHIVE_FORMAT_VERSION = 4;
 
 const ARGS = new Set(process.argv.slice(2));
 const READY_ONLY = ARGS.has('--ready-only');
@@ -541,20 +541,27 @@ function runViteBuild(adFree, outDir) {
 }
 
 async function runOfflineBundleBuild(outDir) {
-  await viteBuild({
-    configFile: false,
-    mode: 'production',
-    root: ROOT_DIR,
-    base: './',
-    publicDir: 'public',
-    define: {
-      'process.env.NODE_ENV': JSON.stringify('production'),
-      __OPOSSUM_AD_FREE_BUILD__: JSON.stringify(true)
-    },
-    plugins: [react(), tailwindcss()],
-    resolve: {
-      dedupe: ['react', 'react-dom']
-    },
+  const prevNodeEnv = process.env.NODE_ENV;
+  process.env.NODE_ENV = 'production';
+  try {
+    await viteBuild({
+      configFile: false,
+      mode: 'production',
+      root: ROOT_DIR,
+      base: './',
+      publicDir: 'public',
+      define: {
+        'process.env.NODE_ENV': JSON.stringify('production'),
+        __OPOSSUM_AD_FREE_BUILD__: JSON.stringify(true)
+      },
+      esbuild: {
+        jsx: 'automatic',
+        jsxDev: false
+      },
+      plugins: [react({ jsxRuntime: 'automatic' }), tailwindcss()],
+      resolve: {
+        dedupe: ['react', 'react-dom']
+      },
     build: {
       outDir,
       assetsDir: 'Assets',
@@ -587,8 +594,15 @@ async function runOfflineBundleBuild(outDir) {
           }
         }
       }
+      }
+    });
+  } finally {
+    if (prevNodeEnv === undefined) {
+      delete process.env.NODE_ENV;
+    } else {
+      process.env.NODE_ENV = prevNodeEnv;
     }
-  });
+  }
 
   runCommand(process.execPath, ['sync-build-assets.js'], { BUILD_OUT_DIR: outDir });
 
@@ -654,6 +668,9 @@ async function runOfflineBundleBuild(outDir) {
   const bundleCode = fs.readFileSync(bundleJsPath, 'utf8');
   if (/\bimport\.meta\b/.test(bundleCode)) {
     throw new Error('Offline IIFE bundle contains import.meta which fails in classic <script> tags.');
+  }
+  if (/\bjsxDEV\b/.test(bundleCode)) {
+    throw new Error('Offline IIFE bundle contains jsxDEV which fails with React production runtime.');
   }
 }
 
