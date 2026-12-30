@@ -30,6 +30,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
   const [showTouchCommandsModal, setShowTouchCommandsModal] = useState(false);
   const [showAIModal, setShowAIModal] = useState(false);
   const [saveState, setSaveState] = useState<GameSaveState | null>(null);
+  const [downloadingArchive, setDownloadingArchive] = useState<"readyToPlay" | "adFreeSource" | null>(null);
+  const [downloadStatus, setDownloadStatus] = useState<{
+    key: "readyToPlay" | "adFreeSource";
+    text: string;
+    isError: boolean;
+  } | null>(null);
   const { isMobilePortraitPhone } = useMobilePortraitPhone();
 
   const [currentCstDate, setCurrentCstDate] = useState(VersionRegistry.date);
@@ -194,6 +200,98 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
     }
     const separator = relativeUrl.includes("?") ? "&" : "?";
     return `${relativeUrl}${separator}v=${encodeURIComponent(VersionRegistry.current)}&fmt=2`;
+  };
+
+  const handleArchiveDownload = async (
+    event: React.MouseEvent<HTMLAnchorElement>,
+    key: "readyToPlay" | "adFreeSource",
+    relativeUrl: string,
+    fileName: string
+  ) => {
+    playProceduralSound("tick");
+
+    if (isOfflineOrAdFreeBuild) {
+      return;
+    }
+
+    // Fetch inside the authenticated app context so preview-iframe session cookies are attached.
+    // Direct top-level <a href> downloads omit partitioned cookies and receive the 11 KB /__cookie_check.html wall.
+    event.preventDefault();
+    if (downloadingArchive !== null) {
+      return;
+    }
+
+    setDownloadingArchive(key);
+    setDownloadStatus({ key, text: "Preparing verified archive...", isError: false });
+
+    try {
+      const url = resolveArchiveHref(relativeUrl, fileName);
+      const response = await fetch(url, {
+        method: "GET",
+        credentials: "same-origin",
+        cache: "no-store"
+      });
+
+      if (!response.ok) {
+        throw new Error(`Server returned HTTP ${response.status}.`);
+      }
+
+      const contentType = (response.headers.get("content-type") || "").toLowerCase();
+      if (contentType.includes("text/html") || contentType.includes("application/json")) {
+        throw new Error("Received a web page instead of the ZIP archive.");
+      }
+
+      const buffer = await response.arrayBuffer();
+      const bytes = new Uint8Array(buffer);
+      if (bytes.byteLength < 22) {
+        throw new Error("Downloaded archive was empty or truncated.");
+      }
+
+      const view = new DataView(buffer);
+      const startSig = view.getUint32(0, true);
+      if (startSig !== 0x04034b50 && startSig !== 0x06054b50) {
+        throw new Error("Downloaded file did not start with a valid ZIP header.");
+      }
+
+      const minPos = Math.max(0, bytes.byteLength - 65557);
+      let hasEocd = false;
+      for (let i = bytes.byteLength - 22; i >= minPos; i--) {
+        if (view.getUint32(i, true) === 0x06054b50) {
+          hasEocd = true;
+          break;
+        }
+      }
+      if (!hasEocd) {
+        throw new Error("Downloaded ZIP archive appears incomplete.");
+      }
+
+      const blob = new Blob([buffer], { type: "application/zip" });
+      const blobUrl = URL.createObjectURL(blob);
+      const tempLink = document.createElement("a");
+      tempLink.href = blobUrl;
+      tempLink.download = fileName;
+      tempLink.rel = "noopener";
+      document.body.appendChild(tempLink);
+      tempLink.click();
+      tempLink.remove();
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 60000);
+
+      const sizeMb = (bytes.byteLength / (1024 * 1024)).toFixed(2);
+      setDownloadStatus({
+        key,
+        text: `Saved verified ZIP (${sizeMb} MB).`,
+        isError: false
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Download failed.";
+      setDownloadStatus({
+        key,
+        text: message,
+        isError: true
+      });
+    } finally {
+      setDownloadingArchive(null);
+    }
   };
 
   const handleStart = () => {
@@ -466,18 +564,39 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
                     {registry.archiveRegistry.readyToPlay.note}
                   </p>
                 </div>
-                <a
-                  id="Download_Ready_To_Play_Bundle_Link"
-                  href={resolveArchiveHref(
-                    registry.archiveRegistry.readyToPlay.url,
-                    registry.archiveRegistry.readyToPlay.fileName
+                <div className="flex flex-col gap-1.5">
+                  <a
+                    id="Download_Ready_To_Play_Bundle_Link"
+                    href={resolveArchiveHref(
+                      registry.archiveRegistry.readyToPlay.url,
+                      registry.archiveRegistry.readyToPlay.fileName
+                    )}
+                    download={registry.archiveRegistry.readyToPlay.fileName}
+                    aria-busy={downloadingArchive === "readyToPlay"}
+                    onClick={(e) =>
+                      handleArchiveDownload(
+                        e,
+                        "readyToPlay",
+                        registry.archiveRegistry.readyToPlay.url,
+                        registry.archiveRegistry.readyToPlay.fileName
+                      )
+                    }
+                    className="cursor-pointer bg-green-600 hover:bg-green-500 text-black font-bold px-4 py-2.5 text-xs text-center transition-colors min-h-[44px] flex items-center justify-center whitespace-nowrap"
+                  >
+                    {downloadingArchive === "readyToPlay"
+                      ? "Preparing ZIP..."
+                      : "Download Ready-To-Play Bundle"}
+                  </a>
+                  {downloadStatus?.key === "readyToPlay" && (
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className={`text-xs font-mono ${downloadStatus.isError ? "text-red-400" : "text-green-300"}`}
+                    >
+                      {downloadStatus.text}
+                    </p>
                   )}
-                  download={registry.archiveRegistry.readyToPlay.fileName}
-                  onClick={() => playProceduralSound("tick")}
-                  className="cursor-pointer bg-green-600 hover:bg-green-500 text-black font-bold px-4 py-2.5 text-xs text-center transition-colors min-h-[44px] flex items-center justify-center whitespace-nowrap"
-                >
-                  Download Ready-To-Play Bundle
-                </a>
+                </div>
               </div>
 
               <div className="border-t border-emerald-800 pt-4 flex flex-col justify-between gap-4">
@@ -492,18 +611,39 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
                     {registry.archiveRegistry.adFreeSource.note}
                   </p>
                 </div>
-                <a
-                  id="Download_Ad_Free_Source_Link"
-                  href={resolveArchiveHref(
-                    registry.archiveRegistry.adFreeSource.url,
-                    registry.archiveRegistry.adFreeSource.fileName
+                <div className="flex flex-col gap-1.5">
+                  <a
+                    id="Download_Ad_Free_Source_Link"
+                    href={resolveArchiveHref(
+                      registry.archiveRegistry.adFreeSource.url,
+                      registry.archiveRegistry.adFreeSource.fileName
+                    )}
+                    download={registry.archiveRegistry.adFreeSource.fileName}
+                    aria-busy={downloadingArchive === "adFreeSource"}
+                    onClick={(e) =>
+                      handleArchiveDownload(
+                        e,
+                        "adFreeSource",
+                        registry.archiveRegistry.adFreeSource.url,
+                        registry.archiveRegistry.adFreeSource.fileName
+                      )
+                    }
+                    className="cursor-pointer bg-zinc-950 hover:bg-emerald-950 border border-emerald-600 text-emerald-200 hover:text-white font-bold px-4 py-2.5 text-xs text-center transition-colors min-h-[44px] flex items-center justify-center whitespace-nowrap"
+                  >
+                    {downloadingArchive === "adFreeSource"
+                      ? "Preparing ZIP..."
+                      : "Download Ad-Free Source ZIP"}
+                  </a>
+                  {downloadStatus?.key === "adFreeSource" && (
+                    <p
+                      role="status"
+                      aria-live="polite"
+                      className={`text-xs font-mono ${downloadStatus.isError ? "text-red-400" : "text-emerald-300"}`}
+                    >
+                      {downloadStatus.text}
+                    </p>
                   )}
-                  download={registry.archiveRegistry.adFreeSource.fileName}
-                  onClick={() => playProceduralSound("tick")}
-                  className="cursor-pointer bg-zinc-950 hover:bg-emerald-950 border border-emerald-600 text-emerald-200 hover:text-white font-bold px-4 py-2.5 text-xs text-center transition-colors min-h-[44px] flex items-center justify-center whitespace-nowrap"
-                >
-                  Download Ad-Free Source ZIP
-                </a>
+                </div>
               </div>
 
               <div className="border-t border-zinc-700 pt-4 flex flex-col justify-between gap-4">
