@@ -495,10 +495,15 @@ async function startServer() {
         const entry = manifest?.[spec.manifestKey];
         const currentFingerprint = await computeCurrentFingerprint();
 
+        const REQUIRED_ARCHIVE_FORMAT_VERSION = 2;
         let needsBuild = !fs.existsSync(distArchivePath) || !hasValidZipMagic(distArchivePath);
         if (!needsBuild) {
           const stat = fs.statSync(distArchivePath);
-          if (!entry || entry.size !== stat.size) {
+          if (
+            !entry ||
+            entry.archiveFormatVersion !== REQUIRED_ARCHIVE_FORMAT_VERSION ||
+            entry.size !== stat.size
+          ) {
             needsBuild = true;
           } else if (currentFingerprint && entry.sourceFingerprint !== currentFingerprint) {
             needsBuild = true;
@@ -517,19 +522,23 @@ async function startServer() {
 
         const freshManifest = readBundleManifest();
         const freshEntry = freshManifest?.[spec.manifestKey];
-        const stat = fs.statSync(distArchivePath);
-
-        res.setHeader("Content-Type", "application/zip");
-        res.setHeader("Content-Disposition", `attachment; filename="${spec.fileName}"`);
-        res.setHeader("Content-Length", String(stat.size));
-        res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
-        res.setHeader("Pragma", "no-cache");
-        res.setHeader("X-Content-Type-Options", "nosniff");
+        const responseHeaders: Record<string, string> = {
+          "Content-Type": "application/zip",
+          "Content-Disposition": `attachment; filename="${spec.fileName}"`,
+          "Cache-Control": "no-store, no-cache, must-revalidate",
+          "Pragma": "no-cache",
+          "X-Content-Type-Options": "nosniff"
+        };
         if (freshEntry?.sha256) {
-          res.setHeader("ETag", `"${freshEntry.sha256}"`);
+          responseHeaders["ETag"] = `"${freshEntry.sha256}"`;
         }
 
-        return res.sendFile(distArchivePath);
+        return res.sendFile(distArchivePath, {
+          acceptRanges: false,
+          etag: false,
+          dotfiles: "allow",
+          headers: responseHeaders
+        });
       } catch (err: any) {
         console.error(`[Beta Archive Download Error] ${spec.fileName}:`, err?.message || err);
         return res.status(503).json({

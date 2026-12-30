@@ -192,7 +192,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onStartGame, onLearnGa
     if (isOfflineOrAdFreeBuild) {
       return `${registry.archiveRegistry.hostedBetaBaseUrl}/${fileName}`;
     }
-    return relativeUrl;
+    const separator = relativeUrl.includes("?") ? "&" : "?";
+    return `${relativeUrl}${separator}v=${encodeURIComponent(VersionRegistry.current)}&fmt=2`;
   };
 
   const handleStart = () => {

@@ -27,6 +27,7 @@ const READY_BUNDLE_ROOT = 'Beta_Edition_Of_Opossum_Ride_Adventure';
 const AD_FREE_SOURCE_ZIP = 'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source.zip';
 const AD_FREE_SOURCE_ROOT = 'Beta_Edition_Of_Opossum_Ride_Adventure_Ad_Free_Source';
 const MANIFEST_PATH = path.join(DIST_DIR, '.beta-bundles-manifest.json');
+const ARCHIVE_FORMAT_VERSION = 2;
 
 const ARGS = new Set(process.argv.slice(2));
 const READY_ONLY = ARGS.has('--ready-only');
@@ -181,8 +182,83 @@ export function computeSourceFingerprint() {
   return hash.digest('hex');
 }
 
+function hasNonAsciiBytes(buf) {
+  for (let i = 0; i < buf.length; i++) {
+    if (buf[i] > 0x7f) return true;
+  }
+  return false;
+}
+
 /**
- * Streaming PKZIP 2.0 archive writer (DEFLATE level 6, UTF-8 filenames, POSIX file mode, atomic rename)
+ * Adds explicit directory entries (trailing slash, zero-byte STORED) for every ancestor
+ * folder and orders top-level entry files (index.html, VERSION.txt) before dotfiles (.htaccess).
+ */
+function buildOrderedArchiveEntries(fileEntries, zipRoot, fallbackDate = new Date()) {
+  const dirMtimes = new Map();
+  const rootPrefix = zipRoot.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '');
+  dirMtimes.set(`${rootPrefix}/`, fallbackDate);
+
+  const normalizedFiles = fileEntries.map((entry) => {
+    const zipPath = entry.zipPath.replace(/\\/g, '/').replace(/^\/+/, '');
+    const mtime = entry.mtime instanceof Date && !Number.isNaN(entry.mtime.getTime()) ? entry.mtime : fallbackDate;
+    const parts = zipPath.split('/');
+    for (let i = 1; i < parts.length; i++) {
+      const dirPath = `${parts.slice(0, i).join('/')}/`;
+      const prev = dirMtimes.get(dirPath);
+      if (!prev || mtime.getTime() > prev.getTime()) {
+        dirMtimes.set(dirPath, mtime);
+      }
+    }
+    return {
+      zipPath,
+      data: entry.data,
+      mtime,
+      isDir: false
+    };
+  });
+
+  const dirEntries = Array.from(dirMtimes.entries())
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([zipPath, mtime]) => ({
+      zipPath,
+      data: Buffer.alloc(0),
+      mtime,
+      isDir: true
+    }));
+
+  const priorityRank = (zipPath) => {
+    const rel = zipPath.startsWith(`${rootPrefix}/`) ? zipPath.slice(rootPrefix.length + 1) : zipPath;
+    if (rel === 'index.html') return 0;
+    if (rel === 'VERSION.txt') return 1;
+    if (rel === 'package.json') return 2;
+    if (rel === 'README.md') return 3;
+    if (path.basename(rel).startsWith('.')) return 9;
+    return 5;
+  };
+
+  normalizedFiles.sort((a, b) => {
+    const ra = priorityRank(a.zipPath);
+    const rb = priorityRank(b.zipPath);
+    if (ra !== rb) return ra - rb;
+    return a.zipPath < b.zipPath ? -1 : a.zipPath > b.zipPath ? 1 : 0;
+  });
+
+  // Emit root dir first, then top-level non-dot files, then remaining dirs/files, then dotfiles last.
+  const rootDirEntry = dirEntries.find((d) => d.zipPath === `${rootPrefix}/`);
+  const subDirEntries = dirEntries.filter((d) => d.zipPath !== `${rootPrefix}/`);
+  const topPriorityFiles = normalizedFiles.filter((f) => priorityRank(f.zipPath) < 5);
+  const dotFiles = normalizedFiles.filter((f) => priorityRank(f.zipPath) === 9);
+  const bodyFiles = normalizedFiles.filter((f) => priorityRank(f.zipPath) === 5);
+
+  const ordered = [];
+  if (rootDirEntry) ordered.push(rootDirEntry);
+  ordered.push(...topPriorityFiles, ...subDirEntries, ...bodyFiles, ...dotFiles);
+  return ordered;
+}
+
+/**
+ * Streaming PKZIP 2.0 archive writer with universal MS-DOS metadata, explicit directory
+ * entries, ASCII-safe flags (0x0800 set only when non-ASCII bytes exist), and atomic rename.
  */
 function writeZipArchive(outputPath, entries) {
   if (entries.length >= 0xffff) {
@@ -200,19 +276,22 @@ function writeZipArchive(outputPath, entries) {
   try {
     for (const entry of entries) {
       const normalizedZipPath = entry.zipPath.replace(/\\/g, '/').replace(/^\/+/, '');
+      const isDir = Boolean(entry.isDir || normalizedZipPath.endsWith('/'));
       if (seenPaths.has(normalizedZipPath)) {
         throw new Error(`Duplicate ZIP entry path detected: ${normalizedZipPath}`);
       }
       seenPaths.add(normalizedZipPath);
 
       const nameBuf = Buffer.from(normalizedZipPath, 'utf8');
-      const rawData = entry.data;
-      const compressedData = zlib.deflateRawSync(rawData, { level: 6 });
-      const useStore = compressedData.length >= rawData.length;
+      const gpFlag = hasNonAsciiBytes(nameBuf) ? 0x0800 : 0x0000;
+      const rawData = isDir ? Buffer.alloc(0) : entry.data;
+      const compressedData = isDir || rawData.length === 0 ? Buffer.alloc(0) : zlib.deflateRawSync(rawData, { level: 6 });
+      const useStore = isDir || rawData.length === 0 || compressedData.length >= rawData.length;
       const method = useStore ? 0 : 8;
       const payload = useStore ? rawData : compressedData;
-      const checksum = crc32(rawData);
+      const checksum = isDir ? 0 : crc32(rawData);
       const { dosTime, dosDate } = getDosDateTime(entry.mtime);
+      const externalAttrs = isDir ? 0x00000010 : 0x00000020; // DOS Directory / Archive attribute
 
       if (offset > 0xffffffff || rawData.length > 0xffffffff || payload.length > 0xffffffff) {
         throw new Error(`ZIP32 size limit exceeded on entry ${normalizedZipPath}`);
@@ -221,8 +300,8 @@ function writeZipArchive(outputPath, entries) {
       // Local File Header (30 bytes + filename)
       const localHeader = Buffer.alloc(30);
       localHeader.writeUInt32LE(0x04034b50, 0);
-      localHeader.writeUInt16LE(20, 4); // version needed (2.0)
-      localHeader.writeUInt16LE(0x0800, 6); // UTF-8 filename flag
+      localHeader.writeUInt16LE(20, 4); // version needed (PKZIP 2.0)
+      localHeader.writeUInt16LE(gpFlag, 6);
       localHeader.writeUInt16LE(method, 8);
       localHeader.writeUInt16LE(dosTime, 10);
       localHeader.writeUInt16LE(dosDate, 12);
@@ -241,9 +320,9 @@ function writeZipArchive(outputPath, entries) {
       // Central Directory File Header (46 bytes + filename)
       const centralHeader = Buffer.alloc(46);
       centralHeader.writeUInt32LE(0x02014b50, 0);
-      centralHeader.writeUInt16LE(0x0314, 4); // version made by: Unix (3), PKZIP 2.0 (20)
-      centralHeader.writeUInt16LE(20, 6); // version needed (2.0)
-      centralHeader.writeUInt16LE(0x0800, 8); // UTF-8 filename flag
+      centralHeader.writeUInt16LE(0x0014, 4); // version made by: MS-DOS/FAT (0), PKZIP 2.0 (20)
+      centralHeader.writeUInt16LE(20, 6); // version needed (PKZIP 2.0)
+      centralHeader.writeUInt16LE(gpFlag, 8);
       centralHeader.writeUInt16LE(method, 10);
       centralHeader.writeUInt16LE(dosTime, 12);
       centralHeader.writeUInt16LE(dosDate, 14);
@@ -255,7 +334,7 @@ function writeZipArchive(outputPath, entries) {
       centralHeader.writeUInt16LE(0, 32); // comment len
       centralHeader.writeUInt16LE(0, 34); // disk start
       centralHeader.writeUInt16LE(0, 36); // internal attrs
-      centralHeader.writeUInt32LE((0o100644 << 16) >>> 0, 38); // POSIX regular file rw-r--r--
+      centralHeader.writeUInt32LE(externalAttrs, 38);
       centralHeader.writeUInt32LE(offset, 42);
 
       centralParts.push(centralHeader, nameBuf);
@@ -292,7 +371,7 @@ function writeZipArchive(outputPath, entries) {
 }
 
 /**
- * Pure Node.js structural & CRC-32 integrity verification of a generated ZIP archive.
+ * Pure Node.js structural, LFH/CD parity, and CRC-32 integrity verification of a generated ZIP archive.
  */
 function verifyZipArchive(zipPath, expectedEntries) {
   const buf = fs.readFileSync(zipPath);
@@ -313,6 +392,11 @@ function verifyZipArchive(zipPath, expectedEntries) {
     throw new Error(`ZIP verification failed: missing EOCD record in ${zipPath}.`);
   }
 
+  const commentLenEocd = buf.readUInt16LE(eocdOffset + 20);
+  if (eocdOffset + 22 + commentLenEocd !== buf.length) {
+    throw new Error(`ZIP verification failed: unexpected trailing bytes in ${zipPath}.`);
+  }
+
   const totalEntries = buf.readUInt16LE(eocdOffset + 10);
   const cdSize = buf.readUInt32LE(eocdOffset + 12);
   const cdOffset = buf.readUInt32LE(eocdOffset + 16);
@@ -320,8 +404,8 @@ function verifyZipArchive(zipPath, expectedEntries) {
   if (expectedEntries !== undefined && totalEntries !== expectedEntries) {
     throw new Error(`ZIP verification failed: expected ${expectedEntries} entries, found ${totalEntries}.`);
   }
-  if (cdOffset + cdSize > eocdOffset) {
-    throw new Error(`ZIP verification failed: invalid central directory bounds in ${zipPath}.`);
+  if (cdOffset + cdSize !== eocdOffset) {
+    throw new Error(`ZIP verification failed: central directory bounds mismatch in ${zipPath}.`);
   }
 
   let ptr = cdOffset;
@@ -329,6 +413,7 @@ function verifyZipArchive(zipPath, expectedEntries) {
     if (ptr + 46 > buf.length || buf.readUInt32LE(ptr) !== 0x02014b50) {
       throw new Error(`ZIP verification failed: bad central directory header at entry ${i}.`);
     }
+    const cdFlag = buf.readUInt16LE(ptr + 8);
     const method = buf.readUInt16LE(ptr + 10);
     const expectedCrc = buf.readUInt32LE(ptr + 16);
     const compSize = buf.readUInt32LE(ptr + 20);
@@ -342,25 +427,49 @@ function verifyZipArchive(zipPath, expectedEntries) {
     if (localOffset + 30 > buf.length || buf.readUInt32LE(localOffset) !== 0x04034b50) {
       throw new Error(`ZIP verification failed: bad local header for ${name}.`);
     }
+    const lFlag = buf.readUInt16LE(localOffset + 6);
+    const lMethod = buf.readUInt16LE(localOffset + 8);
+    const lCrc = buf.readUInt32LE(localOffset + 14);
+    const lCompSize = buf.readUInt32LE(localOffset + 18);
+    const lUncompSize = buf.readUInt32LE(localOffset + 22);
     const lNameLen = buf.readUInt16LE(localOffset + 26);
     const lExtraLen = buf.readUInt16LE(localOffset + 28);
+    const lName = buf.subarray(localOffset + 30, localOffset + 30 + lNameLen).toString('utf8');
+
+    if (
+      lFlag !== cdFlag ||
+      lMethod !== method ||
+      lCrc !== expectedCrc ||
+      lCompSize !== compSize ||
+      lUncompSize !== uncompSize ||
+      lName !== name
+    ) {
+      throw new Error(`ZIP verification failed: local/central header mismatch for ${name}.`);
+    }
+
     const dataStart = localOffset + 30 + lNameLen + lExtraLen;
     const dataEnd = dataStart + compSize;
     if (dataEnd > cdOffset) {
       throw new Error(`ZIP verification failed: entry payload out of bounds for ${name}.`);
     }
 
-    const compressed = buf.subarray(dataStart, dataEnd);
-    const raw = method === 0 ? compressed : method === 8 ? zlib.inflateRawSync(compressed) : null;
-    if (raw === null) {
-      throw new Error(`ZIP verification failed: unsupported compression method ${method} for ${name}.`);
-    }
-    if (raw.length !== uncompSize) {
-      throw new Error(`ZIP verification failed: size mismatch for ${name} (${raw.length} !== ${uncompSize}).`);
-    }
-    const actualCrc = crc32(raw);
-    if (actualCrc !== expectedCrc) {
-      throw new Error(`ZIP verification failed: CRC-32 mismatch for ${name}.`);
+    if (name.endsWith('/')) {
+      if (method !== 0 || compSize !== 0 || uncompSize !== 0 || expectedCrc !== 0) {
+        throw new Error(`ZIP verification failed: invalid directory entry ${name}.`);
+      }
+    } else {
+      const compressed = buf.subarray(dataStart, dataEnd);
+      const raw = method === 0 ? compressed : method === 8 ? zlib.inflateRawSync(compressed) : null;
+      if (raw === null) {
+        throw new Error(`ZIP verification failed: unsupported compression method ${method} for ${name}.`);
+      }
+      if (raw.length !== uncompSize) {
+        throw new Error(`ZIP verification failed: size mismatch for ${name} (${raw.length} !== ${uncompSize}).`);
+      }
+      const actualCrc = crc32(raw);
+      if (actualCrc !== expectedCrc) {
+        throw new Error(`ZIP verification failed: CRC-32 mismatch for ${name}.`);
+      }
     }
 
     ptr += 46 + nameLen + extraLen + commentLen;
@@ -465,6 +574,7 @@ function main() {
 
   const manifest = {
     ...readExistingManifest(),
+    archiveFormatVersion: ARCHIVE_FORMAT_VERSION,
     version: currentVersion,
     generatedAt: new Date().toISOString(),
     sourceFingerprint
@@ -476,9 +586,19 @@ function main() {
       const adFreeOutDir = path.join(tempArchiveDir, 'ad_free_dist');
       runViteBuild(true, adFreeOutDir);
 
-      const readyEntries = collectFiles(adFreeOutDir, READY_BUNDLE_ROOT, {
+      // Defensively normalize packaged index.html (UTF-8 charset & remove missing root-absolute /vite.svg ref)
+      const packagedIndexPath = path.join(adFreeOutDir, 'index.html');
+      if (fs.existsSync(packagedIndexPath)) {
+        let indexHtml = fs.readFileSync(packagedIndexPath, 'utf8');
+        indexHtml = indexHtml.replace(/<meta\s+charset=["']utf8["']\s*\/?>/i, '<meta charset="utf-8" />');
+        indexHtml = indexHtml.replace(/\s*<link\s+rel=["']icon["'][^>]*href=["']\/vite\.svg["'][^>]*\/?>/i, '');
+        fs.writeFileSync(packagedIndexPath, indexHtml, 'utf8');
+      }
+
+      const readyFiles = collectFiles(adFreeOutDir, READY_BUNDLE_ROOT, {
         excludeExtensions: new Set(['.zip'])
       });
+      const readyEntries = buildOrderedArchiveEntries(readyFiles, READY_BUNDLE_ROOT);
       const readyZipTmpPath = path.join(tempArchiveDir, READY_BUNDLE_ZIP);
       writeZipArchive(readyZipTmpPath, readyEntries);
       const readyDestPath = path.join(DIST_DIR, READY_BUNDLE_ZIP);
@@ -486,12 +606,14 @@ function main() {
       const readyStat = fs.statSync(readyDestPath);
       manifest.readyToPlay = {
         fileName: READY_BUNDLE_ZIP,
+        archiveFormatVersion: ARCHIVE_FORMAT_VERSION,
         size: readyStat.size,
         sha256: sha256File(readyDestPath),
-        fileCount: readyEntries.length,
+        fileCount: readyFiles.length,
+        entryCount: readyEntries.length,
         sourceFingerprint
       };
-      console.log(`✅ [Beta Packager] Verified & saved dist/${READY_BUNDLE_ZIP} (${readyEntries.length} files, ${(readyStat.size / 1024 / 1024).toFixed(2)} MB).`);
+      console.log(`✅ [Beta Packager] Verified & saved dist/${READY_BUNDLE_ZIP} (${readyFiles.length} files, ${readyEntries.length} total entries, ${(readyStat.size / 1024 / 1024).toFixed(2)} MB).`);
     }
 
     if (!READY_ONLY) {
@@ -499,12 +621,13 @@ function main() {
       const sourceOverrides = new Map([
         ['src/System/UI/Ads/Interstitial/index.tsx', AD_FREE_INTERSTITIAL_TEMPLATE]
       ]);
-      const sourceEntries = collectFiles(ROOT_DIR, AD_FREE_SOURCE_ROOT, {
+      const sourceFiles = collectFiles(ROOT_DIR, AD_FREE_SOURCE_ROOT, {
         excludeTopDirs: SOURCE_EXCLUDE_TOP_DIRS,
         excludeExtensions: new Set(['.zip']),
         overrideFiles: sourceOverrides,
         filterSecrets: true
       });
+      const sourceEntries = buildOrderedArchiveEntries(sourceFiles, AD_FREE_SOURCE_ROOT);
       const sourceZipTmpPath = path.join(tempArchiveDir, AD_FREE_SOURCE_ZIP);
       writeZipArchive(sourceZipTmpPath, sourceEntries);
       const sourceDestPath = path.join(DIST_DIR, AD_FREE_SOURCE_ZIP);
@@ -512,12 +635,14 @@ function main() {
       const sourceStat = fs.statSync(sourceDestPath);
       manifest.adFreeSource = {
         fileName: AD_FREE_SOURCE_ZIP,
+        archiveFormatVersion: ARCHIVE_FORMAT_VERSION,
         size: sourceStat.size,
         sha256: sha256File(sourceDestPath),
-        fileCount: sourceEntries.length,
+        fileCount: sourceFiles.length,
+        entryCount: sourceEntries.length,
         sourceFingerprint
       };
-      console.log(`✅ [Beta Packager] Verified & saved dist/${AD_FREE_SOURCE_ZIP} (${sourceEntries.length} files, ${(sourceStat.size / 1024 / 1024).toFixed(2)} MB).`);
+      console.log(`✅ [Beta Packager] Verified & saved dist/${AD_FREE_SOURCE_ZIP} (${sourceFiles.length} files, ${sourceEntries.length} total entries, ${(sourceStat.size / 1024 / 1024).toFixed(2)} MB).`);
     }
 
     if (!SKIP_LIVE_BUILD) {
