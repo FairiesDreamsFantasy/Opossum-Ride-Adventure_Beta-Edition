@@ -807,3 +807,12 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 ## 57. Offline Ad-Free ZIP Navigation & Footer Link Removal (`v0.1.2 Beta`)
 
 - **Strict Separation (`src/System/UI/Landing_Page/index.tsx`)**: Introduced `isOfflineAdFreeZipBuild` (true only when `__OPOSSUM_AD_FREE_BUILD__ === true` or opened via `file:`). Conditionally hides `<nav id="Navigation">` (links + search) and the footer `Useful Links` list (`#Footer_Links`) exclusively in the offline ad-free ZIP build, adding `mb-6` on `<header>` and `md:justify-end` on `<footer>` for clean spacing. The server-hosted version (`http:`/`https:` with `__OPOSSUM_AD_FREE_BUILD__ === false`) retains all navigation and footer links unchanged. Bumped `ARCHIVE_FORMAT_VERSION` to `5` (`scripts/build-beta-bundles.mjs`, `server.ts`, `?fmt=5`).
+
+
+## 58. Mixed-Snapshot Recovery & Full Scientific AI Reconciliation (`v0.1.2 Beta`)
+
+- **Context**: Container wake-up restored `4,354` files from same-repo commit `be147b66` alongside the partial `origin/main` branch (`1,692` files), producing `65` TypeScript/Vite errors across `10` files.
+- **Restored Modules**: `src/Arena/CanonicalArenaRegistry.ts`, `src/System/Engine/Science/WebAssembly/SpatialPhysicsWasm.ts`, `src/System/AI/In-Game/Category/Animal/Moose/Thermodynamics.ts`, `Surface_Acoustics.ts`, `index.ts`, and `Individuals/{types,Angelica,Balthazar,Darrell,Ethan,Omarosa,Payton,Rebecca,Susanna_Belili}.ts`.
+- **Reconciled Exports & Contracts**: `Balthazar/index.tsx` (`BalthazarMooseGeneral`, `drawBalthazar3D`, `drawBalthazarPolygons`), `Tristan/index.tsx` (`TristanSoundSynthesizer`, `tristanSoundSynthesizer`), `Moose_and_Monkeys_Not_Included_In_the_Garden` (`isMooseAllowedInPlace`, `isMonkeyAllowedInPlace`, optional `levelName` on `isMooseHotspotLevel`), `Monkey/General/index.tsx` (`classifyMonkeyBiome`, `INDIVIDUAL_MONKEY_AI_REGISTRY`, `resolveIndividualMonkeyAI`, `MonkeyAIController.updateMountedMonkeyAI`, `MonkeyAIController.updateLooseMonkeyAI`), `Spawner/index.tsx` (desert-adapted loose monkeys), `Copyleft_Enforcement/General/index.tsx` (`mooseOpponentBoostMultiplier: 1.5`), and `GeminiManager.getQuotaStatus()` (rolling 60s RPM window, `retryAfterSec`, `nextMinuteWindowRecoverySec`, `healthStatus`, `healthLabel`, `keyBadge`, `rpd`, `rpm`).
+- **Verification**: `npx tsc --noEmit` exits `0`; `verify_moose_monkey_ai.ts` passes all assertions.
+
