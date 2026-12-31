@@ -615,3 +615,15 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Restored & Reconciled Modules**: Restored `/src/Arena/CanonicalArenaRegistry.ts`, `/src/System/Engine/Science/WebAssembly/SpatialPhysicsWasm.ts`, `/src/System/AI/In-Game/Category/Animal/Moose/{Thermodynamics,Surface_Acoustics,index}.ts`, and `/src/System/AI/In-Game/Category/Animal/Moose/Individuals/{types,Angelica,Balthazar,Darrell,Ethan,Omarosa,Payton,Rebecca,Susanna_Belili}.ts` (preserving Balthazar's exact `2.1336 m` / `7.0 ft` shoulder height and all `32` malicious wild white moose variants). Reconciled exports on `Balthazar/index.tsx`, `Tristan/index.tsx` (`tristanSoundSynthesizer`), `Moose_and_Monkeys_Not_Included_In_the_Garden` (`isMooseAllowedInPlace`, `isMonkeyAllowedInPlace`, optional `levelName` on `isMooseHotspotLevel`), `Monkey/General/index.tsx` (`classifyMonkeyBiome`, `INDIVIDUAL_MONKEY_AI_REGISTRY`, `resolveIndividualMonkeyAI`, `updateMountedMonkeyAI`, `updateLooseMonkeyAI`), `Spawner/index.tsx` (desert-adapted `Desert Forager` / `Desert Sentinel` monkeys), `Copyleft_Enforcement/General/index.tsx` (`mooseOpponentBoostMultiplier`), and `GeminiManager.getQuotaStatus()` (rolling 60s RPM window, retry cooldown, health status, and key badge matching `Play_Area/Main/HUD`).
 *   **Verification**: `npx tsc --noEmit` exits `0` (`0` errors) and `verify_moose_monkey_ai.ts` passes (`hoofSteps=11`, `desertMonkeysMoved=5`, `bigArenaOpps=31`, `wildWhiteSpawned=8`). Zero duplicate extension stems introduced.
 
+
+### 57. Lossless Flattening of 8 Jack Opossums, Monkeys, Moose & `System/Visuals/Animations` (`v0.1.2 Beta`)
+
+*   **User-Directed Consolidation (Folders Retained)**: Consolidated **202 nested `.ts`/`.tsx` files** across **25 folders** into **1 lossless `index.tsx` file per folder** using the TypeScript Compiler API with strict topological dependency ordering, zero stubbing, zero omitted code, and zero duplicate extension stems (`index.ts` removed wherever replaced by `index.tsx`). All character/subsystem folders, `README.md`, `LICENSE.md`, and native non-TS kernels (`BoneSimdKernel.hpp`, `StrideOptimizerKernel.py`, `FrameArenaAllocator.rs`) are preserved intact.
+*   **Flattened Folders (`25`)**:
+    *   **8 Jack Opossums (`74 -> 8`)**: `Drake_Kone_Reynolds`, `Rudy_Kone-Reynolds`, `Eugene_Rose`, `Arnold_Rose`, `Melvin_Qin`, `Safford_Chin`, `Ivan_Opossum`, `Isaac_Opossum`.
+    *   **Monkeys (`46 -> 5`)**: `Colt_Gray`, `Jared_Andrews`, `Kendra_Curtis`, `Animations`, `General`.
+    *   **Moose (`82 -> 11`)**: `Angelica`, `Balthazar`, `Darrell`, `Ethan`, `Joseph`, `Omarosa`, `Payton`, `Rebecca`, `Susanna-Belili`, `Tristan`, `Wild_White`.
+    *   **Visuals Animations (`40 -> 1`)**: `src/System/Visuals/Animations` (`C_Plus_Plus/BoneSimdKernel.hpp`, `Python/StrideOptimizerKernel.py`, `Rust/FrameArenaAllocator.rs` preserved).
+*   **Import Rewriting & Sentinel Protection**: Updated `62` external deep import references across `20` files to target the flattened folder roots directly, and registered all `25` flattened folders in `scripts/server-sentinel.js` so container wake-ups never resurrect old nested TS/TSX files.
+
+

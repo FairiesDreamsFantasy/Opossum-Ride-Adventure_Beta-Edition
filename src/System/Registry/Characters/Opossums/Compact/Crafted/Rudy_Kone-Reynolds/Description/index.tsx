@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { RUDY_KONE_REYNOLDS_DESCRIPTION } from "../../../../../../../../Characters/Opossums/Rudy_Kone-Reynolds/Description";
+import { RUDY_KONE_REYNOLDS_DESCRIPTION } from "../../../../../../../../Characters/Opossums/Rudy_Kone-Reynolds";
 
 export const RudyKoneReynoldsRegistryDescription = RUDY_KONE_REYNOLDS_DESCRIPTION;
 export default RudyKoneReynoldsRegistryDescription;

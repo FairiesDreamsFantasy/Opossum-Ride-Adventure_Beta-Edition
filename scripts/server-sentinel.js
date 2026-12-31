@@ -43,7 +43,36 @@ const FLATTENED_GEMINI_SUBSYSTEMS = [
   'src/System/AI/External/Gemini/Visuals',
   'src/System/AI/External/Gemini/Walls_and_Barriers',
   'src/System/AI/External/Gemini/Windows',
-  'src/System/AI/External/Gemini/World'
+  'src/System/AI/External/Gemini/World',
+  // Flattened 8 Jack Opossums (character folders retained)
+  'src/Characters/Opossums/Drake_Kone_Reynolds',
+  'src/Characters/Opossums/Rudy_Kone-Reynolds',
+  'src/Characters/Opossums/Eugene_Rose',
+  'src/Characters/Opossums/Arnold_Rose',
+  'src/Characters/Opossums/Melvin_Qin',
+  'src/Characters/Opossums/Safford_Chin',
+  'src/Characters/Opossums/Ivan_Opossum',
+  'src/Characters/Opossums/Isaac_Opossum',
+  // Flattened Monkeys (character & subsystem folders retained)
+  'src/Characters/Monkeys/Colt_Gray',
+  'src/Characters/Monkeys/Jared_Andrews',
+  'src/Characters/Monkeys/Kendra_Curtis',
+  'src/Characters/Monkeys/Animations',
+  'src/Characters/Monkeys/General',
+  // Flattened Moose (character folders retained)
+  'src/Characters/Deer/Moose/Angelica',
+  'src/Characters/Deer/Moose/Balthazar',
+  'src/Characters/Deer/Moose/Darrell',
+  'src/Characters/Deer/Moose/Ethan',
+  'src/Characters/Deer/Moose/Joseph',
+  'src/Characters/Deer/Moose/Omarosa',
+  'src/Characters/Deer/Moose/Payton',
+  'src/Characters/Deer/Moose/Rebecca',
+  'src/Characters/Deer/Moose/Susanna-Belili',
+  'src/Characters/Deer/Moose/Tristan',
+  'src/Characters/Deer/Moose/Wild_White',
+  // Flattened System/Visuals/Animations (native .hpp/.py/.rs kernels retained)
+  'src/System/Visuals/Animations'
 ];
 
 function isOrphanedInsideFlattenedGemini(relPath) {
@@ -53,7 +82,8 @@ function isOrphanedInsideFlattenedGemini(relPath) {
     const subRel = posixRel.slice(sub.length + 1);
     // Keep top-level files directly inside the flattened subsystem root (index.ts(x) and single native kernels)
     if (!subRel.includes('/')) return false;
-    // Skip nested orphans only when the flattened parent entry already exists on disk
+    // Skip nested TS/TSX orphans only when the flattened parent entry already exists on disk (preserve native .hpp/.py/.rs/.md)
+    if (sub === 'src/System/Visuals/Animations' && !/\.(ts|tsx|js|jsx)$/i.test(subRel)) return false;
     const hasParent =
       fs.existsSync(path.join(ROOT_DIR, sub, 'index.tsx')) ||
       fs.existsSync(path.join(ROOT_DIR, sub, 'index.ts'));

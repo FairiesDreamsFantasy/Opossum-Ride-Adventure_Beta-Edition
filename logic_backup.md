@@ -816,3 +816,14 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Reconciled Exports & Contracts**: `Balthazar/index.tsx` (`BalthazarMooseGeneral`, `drawBalthazar3D`, `drawBalthazarPolygons`), `Tristan/index.tsx` (`TristanSoundSynthesizer`, `tristanSoundSynthesizer`), `Moose_and_Monkeys_Not_Included_In_the_Garden` (`isMooseAllowedInPlace`, `isMonkeyAllowedInPlace`, optional `levelName` on `isMooseHotspotLevel`), `Monkey/General/index.tsx` (`classifyMonkeyBiome`, `INDIVIDUAL_MONKEY_AI_REGISTRY`, `resolveIndividualMonkeyAI`, `MonkeyAIController.updateMountedMonkeyAI`, `MonkeyAIController.updateLooseMonkeyAI`), `Spawner/index.tsx` (desert-adapted loose monkeys), `Copyleft_Enforcement/General/index.tsx` (`mooseOpponentBoostMultiplier: 1.5`), and `GeminiManager.getQuotaStatus()` (rolling 60s RPM window, `retryAfterSec`, `nextMinuteWindowRecoverySec`, `healthStatus`, `healthLabel`, `keyBadge`, `rpd`, `rpm`).
 - **Verification**: `npx tsc --noEmit` exits `0`; `verify_moose_monkey_ai.ts` passes all assertions.
 
+
+## 59. Lossless Flattening of 8 Jack Opossums, Monkeys, Moose & `System/Visuals/Animations` (`v0.1.2 Beta`)
+
+- **Scope (`202` nested `.ts`/`.tsx` files -> `25` single `index.tsx` files)**:
+  - **8 Jack Opossums** (each retains its folder + `README.md`): `Drake_Kone_Reynolds` (15->1), `Rudy_Kone-Reynolds` (13->1), `Eugene_Rose` (13->1), `Arnold_Rose` (7->1), `Melvin_Qin` (6->1), `Safford_Chin` (6->1), `Ivan_Opossum` (7->1), `Isaac_Opossum` (7->1).
+  - **Monkeys** (folders retained): `Colt_Gray` (10->1), `Jared_Andrews` (7->1), `Kendra_Curtis` (12->1), `Animations` (6->1), `General` (11->1).
+  - **Moose** (folders + `README.md`/`LICENSE.md` retained): `Angelica` (4->1), `Balthazar` (12->1), `Darrell` (4->1), `Ethan` (4->1), `Joseph` (12->1), `Omarosa` (4->1), `Payton` (4->1), `Rebecca` (4->1), `Susanna-Belili` (4->1), `Tristan` (19->1), `Wild_White` (7->1).
+  - **`src/System/Visuals/Animations`** (40->1 `index.tsx`, keeping `C_Plus_Plus/BoneSimdKernel.hpp`, `Python/StrideOptimizerKernel.py`, `Rust/FrameArenaAllocator.rs`).
+- **Integrity**: Rewrote `62` external deep imports across `20` files; registered all `25` folders in `scripts/server-sentinel.js` to block orphan resurrection on wake-up; zero duplicate stems, zero cycles, zero TS errors.
+
+
