@@ -1,0 +1,234 @@
+name: Distro — Chrome OS Offline & Installable PWA Edition (Chromebooks / ChromeOS Flex)
+
+on:
+  push:
+    branches:
+      - main
+      - Beta
+      - Stable
+  pull_request:
+    branches:
+      - main
+      - Beta
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-chromeos-distro:
+    name: Build & Verify Chrome OS Offline + PWA Distro (8-Test Gate)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install Dependencies (Lockfile-Safe)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
+
+      - name: Strict TypeScript Type-Check & DOS Header Sync
+        run: |
+          npx tsc --noEmit
+          npm run export:dos-data
+
+      - name: Build Classic Offline Bundle for Chrome OS
+        env:
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "chromeos"
+        run: npm run build:offline
+
+      - name: Run Non-Negotiable 8-Test Scientific Verification Suite
+        run: npm run test:offline-8
+
+      - name: Install Chrome OS Packaging Utilities (PNG Icons & Zip)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends zip python3-pil
+
+      - name: Assemble Canonical Chrome OS Offline + PWA Package (Opossum_Ride_Adventure_ChromeOS.zip)
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.2-beta')"
+          STAGE="release-chromeos/Opossum_Ride_Adventure"
+          mkdir -p "${STAGE}/icons"
+          cp -r dist-offline/* "${STAGE}/"
+
+          # Generate compliant 192x192, 512x512, and maskable-safe-zone 512x512 PNG icons for Chrome OS Shelf/Launcher
+          python3 - << 'PYEOF'
+          from PIL import Image
+          src = Image.open("dist-offline/Assets/Images/Opossum_Ride_Illustration.png").convert("RGBA")
+          w, h = src.size
+          side = min(w, h)
+          left = (w - side) // 2
+          top = (h - side) // 2
+          square = src.crop((left, top, left + side, top + side))
+          square.resize((192, 192), Image.Resampling.LANCZOS).save("release-chromeos/Opossum_Ride_Adventure/icons/icon-192.png")
+          square.resize((512, 512), Image.Resampling.LANCZOS).save("release-chromeos/Opossum_Ride_Adventure/icons/icon-512.png")
+          # Maskable icon with 15% safe-zone padding on matte black background
+          maskable = Image.new("RGBA", (512, 512), (0, 0, 0, 255))
+          inner = square.resize((384, 384), Image.Resampling.LANCZOS)
+          maskable.paste(inner, (64, 64), inner)
+          maskable.save("release-chromeos/Opossum_Ride_Adventure/icons/icon-maskable-512.png")
+          print("Chrome OS PWA icons generated: 192x192, 512x512, maskable-512x512")
+          PYEOF
+
+          cat > "${STAGE}/manifest.webmanifest" << 'EOF'
+          {
+            "id": "./index.html",
+            "name": "Opossum Ride Adventure",
+            "short_name": "OpossumRide",
+            "description": "DRM-Free Accessible 3D Retro Arcade Game for Chrome OS with ChromeVox & English RP Female TTS",
+            "start_url": "./index.html",
+            "scope": "./",
+            "display": "fullscreen",
+            "display_override": ["fullscreen", "standalone"],
+            "orientation": "landscape",
+            "background_color": "#000000",
+            "theme_color": "#000000",
+            "categories": ["games", "entertainment"],
+            "icons": [
+              {
+                "src": "./icons/icon-192.png",
+                "sizes": "192x192",
+                "type": "image/png",
+                "purpose": "any"
+              },
+              {
+                "src": "./icons/icon-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "any"
+              },
+              {
+                "src": "./icons/icon-maskable-512.png",
+                "sizes": "512x512",
+                "type": "image/png",
+                "purpose": "maskable"
+              }
+            ]
+          }
+          EOF
+
+          # Validate manifest JSON
+          node -e "const m = JSON.parse(require('fs').readFileSync('${STAGE}/manifest.webmanifest','utf8')); if (m.short_name.length > 12) throw new Error('short_name > 12'); console.log('Chrome OS manifest valid:', m.name);"
+
+          # Build offline-first Service Worker precaching every local file in the Chrome OS bundle
+          node - << 'NODEEOF'
+          const fs = require("fs");
+          const path = require("path");
+          const root = path.resolve("release-chromeos/Opossum_Ride_Adventure");
+          const assets = ["./", "./index.html", "./manifest.webmanifest"];
+          function walk(dir) {
+            for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+              const full = path.join(dir, entry.name);
+              if (entry.isDirectory()) {
+                walk(full);
+              } else {
+                const rel = "./" + path.relative(root, full).split(path.sep).join("/");
+                if (rel !== "./sw.js" && !assets.includes(rel)) {
+                  assets.push(rel);
+                }
+              }
+            }
+          }
+          walk(root);
+          const swCode = `/* Opossum Ride Adventure — Chrome OS Offline Service Worker (GPL-3.0-or-later) */
+          const CACHE_NAME = "opossum-ride-adventure-chromeos-v1";
+          const PRECACHE_ASSETS = ${JSON.stringify(assets, null, 2)};
+
+          self.addEventListener("install", (event) => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_ASSETS)).then(() => self.skipWaiting())
+            );
+          });
+
+          self.addEventListener("activate", (event) => {
+            event.waitUntil(
+              caches.keys().then((keys) =>
+                Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+              ).then(() => self.clients.claim())
+            );
+          });
+
+          self.addEventListener("fetch", (event) => {
+            if (event.request.method !== "GET") return;
+            const url = new URL(event.request.url);
+            if (url.origin !== self.location.origin) return;
+            event.respondWith(
+              caches.match(event.request).then((cached) => cached || fetch(event.request))
+            );
+          });
+          `;
+          fs.writeFileSync(path.join(root, "sw.js"), swCode, "utf8");
+          console.log("Generated sw.js precaching", assets.length, "local assets.");
+          NODEEOF
+
+          # Wire manifest link and safe http/https-only Service Worker registration (zero errors under Chrome OS Files file://)
+          node - << 'NODEEOF'
+          const fs = require("fs");
+          const htmlPath = "release-chromeos/Opossum_Ride_Adventure/index.html";
+          let html = fs.readFileSync(htmlPath, "utf8");
+          const pwaTags = [
+            '<meta name="theme-color" content="#000000" />',
+            '<meta name="mobile-web-app-capable" content="yes" />',
+            '<link rel="manifest" href="./manifest.webmanifest" />',
+            '<script>if("serviceWorker"in navigator&&(location.protocol==="https:"||location.hostname==="localhost"||location.hostname==="127.0.0.1")){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){});});}</script>'
+          ].join("\n    ");
+          html = html.replace(/<\/head>/i, `    ${pwaTags}\n  </head>`);
+          fs.writeFileSync(htmlPath, html, "utf8");
+          NODEEOF
+
+          # Syntax-check generated sw.js
+          node --check "${STAGE}/sw.js"
+
+          cat > "${STAGE}/README_CHROMEOS.txt" << EOF
+          Opossum Ride Adventure — Official Chrome OS Edition (v${VERSION})
+          License: GNU General Public License v3.0 or later (GPL-3.0-or-later)
+
+          Option 1 — Play Immediately Offline (Works on ALL Chromebooks, No Linux Needed):
+            1. Open the Chrome OS Files app and double-click Opossum_Ride_Adventure_ChromeOS.zip.
+            2. Copy the Opossum_Ride_Adventure folder into My Files -> Downloads (or Play Files).
+            3. Double-click index.html to launch full-window offline in Chrome.
+
+          Option 2 — Install to Chrome OS Shelf / App Launcher (Offline PWA):
+            - Serve the extracted Opossum_Ride_Adventure folder locally (or via HTTPS) and click
+              Chrome's Install App icon in the address bar to pin Opossum Ride Adventure full-screen
+              to your Chrome OS Shelf for 100% offline play.
+
+          Option 3 — Native Linux Container (Crostini on Intel/AMD & ARM Chromebooks):
+            - Download Opossum_Ride_Adventure_amd64.deb (Intel/AMD) or Opossum_Ride_Adventure_arm64.deb (ARM),
+              double-click it in Chrome OS Files, and select "Install with Linux".
+
+          Controls & Accessibility (ChromeVox Friendly):
+            - Canvas Focus : Automatically focused on Play Area start
+            - Alt+Shift+F  : Toggle Menu Bar (hidden by default; retains focus back to canvas on close)
+            - Shift-Z-Z    : Toggle built-in English RP Female TTS ON/OFF
+            - Ctrl         : Immediately stop game speech
+            - Ctrl+Alt+Z   : ChromeVox toggle (never intercepted by the game)
+            - Ctrl+W       : Cleanly close game window back to Chrome OS desktop
+            - Insert AI    : Optional whenever Wi-Fi is connected
+          EOF
+
+          mkdir -p release-artifacts
+          (cd release-chromeos && zip -r "../release-artifacts/Opossum_Ride_Adventure_ChromeOS.zip" "Opossum_Ride_Adventure")
+          (cd release-artifacts && sha256sum "Opossum_Ride_Adventure_ChromeOS.zip" > SHA256SUMS_CHROMEOS.txt)
+          cat release-artifacts/SHA256SUMS_CHROMEOS.txt
+
+      - name: Upload Verified Chrome OS Offline & PWA Artifact
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: opossum-chromeos-offline-pwa
+          path: release-artifacts/*
+          if-no-files-found: error

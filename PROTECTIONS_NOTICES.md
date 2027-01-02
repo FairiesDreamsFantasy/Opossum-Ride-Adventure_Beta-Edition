@@ -627,3 +627,14 @@ To protect the standardization of the accessibility system, the following mandat
 *   **Import Rewriting & Sentinel Protection**: Updated `62` external deep import references across `20` files to target the flattened folder roots directly, and registered all `25` flattened folders in `scripts/server-sentinel.js` so container wake-ups never resurrect old nested TS/TSX files.
 
 
+
+
+### 58. Multi-Platform Offline Distribution System & Pinned GitHub Actions Suite (`v0.1.2 Beta`)
+*   **Synchronized from Stable Edition**: Installed native offline distribution tooling tailored to Beta Edition (`main` branch, `0.1.2-beta`) while keeping Beta's existing dependencies, `build:bundles` ZIP packager, and crafted UI modules intact.
+*   **Added/Updated Infrastructure**:
+    *   `vite.offline.config.ts`: Forces `__OPOSSUM_AD_FREE_BUILD__ = true` (omitting `#Navigation` and `#Footer_Links` offline while keeping them on the server build), sets `jsx: "automatic"` / `jsxDev: false`, emits classic deferred IIFE into `dist-offline/`, strips `type="module"` / `crossorigin` / `modulepreload`, and asserts zero `jsxDEV` or `import.meta`.
+    *   `dos/` & `scripts/export-dos-data.ts`: Canonical TypeScript-to-C exporter generating `dos/src/ora_data.h` (`8` riders, `24` opossums, `107` arenas) and FreeDOS `ora_main.c` (`0.1.2-beta`, `ORA_CTRL_W`, `ORA_ALT_SHIFT_F_EXT`).
+    *   `linux/`: Native C/C++17 host (`ora_linux_launcher.cpp` at `0.1.2-beta`, `ora_hardware_guard.h`, `ora_speech_bridge.h`) linked against `public/Assets/C/index.c` (`compute_opossum_frame_step_64`), `-static-libstdc++`, zero `system()`, zero `--enable-speech-dispatcher`.
+    *   `scripts/verify-offline-8-tests.ts`: Honest 8-test offline distribution verification suite (`8/8 PASSED`).
+    *   `.github/`: Upgraded `typecheck-and-build.yml` and `build-and-deploy.yml` to Node 24 actions pinned in `actions.lock` (`v0.0.3`), installed all 6 `distro-*.yml` workflows targeting `main`, `Beta`, `Stable` + `workflow_dispatch`, expanded `CODEOWNERS`, and added Beta-adapted `.github/README.md` and `.github/workflows/README.md`.
+*   **Verification**: `export:dos-data`, `build:offline`, `make -C dos host-test`, `make -C linux all` + `--verify`, `test:offline-8` (`8/8 PASSED`), and `actions.lock` + branch hygiene check (`8/8`) all succeeded.

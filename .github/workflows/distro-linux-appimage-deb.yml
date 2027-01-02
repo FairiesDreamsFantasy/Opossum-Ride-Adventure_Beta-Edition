@@ -1,0 +1,221 @@
+name: Distro — Linux AppImage & Debian .deb (x86_64 + Raspberry Pi ARM64, Zero Snap)
+
+on:
+  push:
+    branches:
+      - main
+      - Beta
+      - Stable
+  pull_request:
+    branches:
+      - main
+      - Beta
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-linux-packages:
+    name: Build & Verify ${{ matrix.arch_label }} (.deb + AppImage)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch_label: "x86_64 (AMD/Intel PC, Linux Mint MATE & Chrome OS Crostini)"
+            deb_arch: amd64
+            appimage_arch: x86_64
+            canonical_appimage_arch: x86_64
+            runtime_url: "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-x86_64"
+          - arch_label: "ARM64 (Raspberry Pi 3/4/5/400/500 & ARM Chromebooks)"
+            deb_arch: arm64
+            appimage_arch: aarch64
+            canonical_appimage_arch: arm64
+            runtime_url: "https://github.com/AppImage/type2-runtime/releases/download/continuous/runtime-aarch64"
+
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Enforce Strictly Zero-Snap Packaging Policy
+        run: |
+          if [ -f snapcraft.yaml ] || [ -d snap ]; then
+            echo "ERROR: Snap packaging is strictly forbidden for Opossum Ride Adventure." >&2
+            exit 1
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install Dependencies (Lockfile-Safe)
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
+
+      - name: Strict TypeScript Type-Check & DOS Header Sync
+        run: |
+          npx tsc --noEmit
+          npm run export:dos-data
+
+      - name: Build Offline Distro Payload for Linux
+        env:
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "linux-appimage"
+        run: npm run build:offline
+
+      - name: Run Non-Negotiable 8-Test Scientific Verification Suite
+        run: npm run test:offline-8
+
+      - name: Install Linux Packaging & Native C/C++ Compilation Tooling
+        run: |
+          sudo apt-get update
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            sudo apt-get install -y --no-install-recommends \
+              curl file desktop-file-utils squashfs-tools make \
+              gcc-aarch64-linux-gnu g++-aarch64-linux-gnu
+          else
+            sudo apt-get install -y --no-install-recommends \
+              curl file desktop-file-utils squashfs-tools make gcc g++
+          fi
+
+      - name: Compile & Verify Native C/C++17 Linux Host Binary (${{ matrix.deb_arch }})
+        run: |
+          set -euo pipefail
+          make -C linux clean
+          make -C linux ARCH="${{ matrix.deb_arch }}" all
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/opossum-ride-adventure-arm64"
+            file "${NATIVE_BIN}"
+            file "${NATIVE_BIN}" | grep -qi "ARM aarch64"
+          else
+            NATIVE_BIN="linux/build/opossum-ride-adventure-x86_64"
+            file "${NATIVE_BIN}"
+            file "${NATIVE_BIN}" | grep -qi "x86-64"
+            "./${NATIVE_BIN}" --verify --payload-dir "./dist-offline"
+          fi
+          test -x "${NATIVE_BIN}"
+
+      - name: Build Native Debian Package (.deb) with Compiled C/C++ Host + Orca + PipeWire + Speech-Dispatcher Parity
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.2-beta')"
+          DEB_ROOT="pkg-deb/opossum-ride-adventure_${VERSION}_${{ matrix.deb_arch }}"
+          mkdir -p "${DEB_ROOT}/DEBIAN"
+          mkdir -p "${DEB_ROOT}/opt/opossum-ride-adventure"
+          mkdir -p "${DEB_ROOT}/usr/bin"
+          mkdir -p "${DEB_ROOT}/usr/share/applications"
+          mkdir -p "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps"
+          mkdir -p "${DEB_ROOT}/usr/share/doc/opossum-ride-adventure"
+
+          cp -r dist-offline/* "${DEB_ROOT}/opt/opossum-ride-adventure/"
+          cp LICENSE "${DEB_ROOT}/usr/share/doc/opossum-ride-adventure/copyright"
+          cp dist-offline/Assets/Images/Opossum_Ride_Illustration.png \
+             "${DEB_ROOT}/usr/share/icons/hicolor/256x256/apps/opossum-ride-adventure.png"
+
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/opossum-ride-adventure-arm64"
+          else
+            NATIVE_BIN="linux/build/opossum-ride-adventure-x86_64"
+          fi
+          install -m 0755 "${NATIVE_BIN}" "${DEB_ROOT}/usr/bin/opossum-ride-adventure"
+          file "${DEB_ROOT}/usr/bin/opossum-ride-adventure"
+
+          cat > "${DEB_ROOT}/usr/share/applications/opossum-ride-adventure.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Opossum Ride Adventure
+          Comment=Accessible 3D Retro Arcade Game (DRM-Free Native Linux Edition)
+          Exec=/usr/bin/opossum-ride-adventure
+          Icon=opossum-ride-adventure
+          Terminal=false
+          Categories=Game;ArcadeGame;
+          Keywords=opossum;arcade;accessibility;orca;tts;
+          EOF
+          desktop-file-validate "${DEB_ROOT}/usr/share/applications/opossum-ride-adventure.desktop"
+
+          INSTALLED_KB="$(du -sk "${DEB_ROOT}/opt" "${DEB_ROOT}/usr/bin" | awk '{s+=$1} END {print s}')"
+          cat > "${DEB_ROOT}/DEBIAN/control" << EOF
+          Package: opossum-ride-adventure
+          Version: ${VERSION}
+          Section: games
+          Priority: optional
+          Architecture: ${{ matrix.deb_arch }}
+          Installed-Size: ${INSTALLED_KB}
+          Depends: libc6, speech-dispatcher
+          Recommends: chromium | chromium-browser | firefox | firefox-esr, orca, pipewire | pulseaudio, espeak-ng, speech-dispatcher-espeak-ng
+          Maintainer: Fairies Dreams & Fantasy <info@fairiesdreamsfantasy.com>
+          Description: Opossum Ride Adventure — DRM-Free Native Linux Edition
+           Accessible 3D retro arcade game powered by a compiled native C/C++17
+           Linux host linking the 64-bit C Compute Engine, dynamic libspeechd
+           English RP bridge, hardware anti-spike RAM guard, Orca parity
+           (Insert+S preserved), Shift-Z-Z TTS, Alt+Shift+F Menu Bar, Visual HUD,
+           optional online Insert AI, and Ctrl+W clean desktop exit.
+          EOF
+
+          mkdir -p release-artifacts
+          DEB_OUT="release-artifacts/Opossum_Ride_Adventure_${{ matrix.deb_arch }}.deb"
+          dpkg-deb --build --root-owner-group "${DEB_ROOT}" "${DEB_OUT}"
+          dpkg-deb --info "${DEB_OUT}"
+          dpkg-deb --contents "${DEB_OUT}" | head -n 30
+
+      - name: Build Portable AppImage with Compiled Native C/C++ AppRun (Cross-Distro Linux, Low RAM Overhead)
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.2-beta')"
+          APPDIR="pkg-appimage/Opossum_Ride_Adventure.AppDir"
+          mkdir -p "${APPDIR}/usr/bin" "${APPDIR}/usr/share/opossum-ride-adventure"
+          cp -r dist-offline/* "${APPDIR}/usr/share/opossum-ride-adventure/"
+          cp dist-offline/Assets/Images/Opossum_Ride_Illustration.png "${APPDIR}/opossum-ride-adventure.png"
+
+          cat > "${APPDIR}/opossum-ride-adventure.desktop" << 'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Opossum Ride Adventure
+          Exec=AppRun
+          Icon=opossum-ride-adventure
+          Categories=Game;ArcadeGame;
+          Terminal=false
+          EOF
+          desktop-file-validate "${APPDIR}/opossum-ride-adventure.desktop"
+
+          if [ "${{ matrix.deb_arch }}" = "arm64" ]; then
+            NATIVE_BIN="linux/build/opossum-ride-adventure-arm64"
+          else
+            NATIVE_BIN="linux/build/opossum-ride-adventure-x86_64"
+          fi
+          install -m 0755 "${NATIVE_BIN}" "${APPDIR}/AppRun"
+          install -m 0755 "${NATIVE_BIN}" "${APPDIR}/usr/bin/opossum-ride-adventure"
+          file "${APPDIR}/AppRun"
+
+          curl -fSL "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage" -o appimagetool.AppImage
+          chmod +x appimagetool.AppImage
+          curl -fSL "${{ matrix.runtime_url }}" -o "runtime-${{ matrix.appimage_arch }}"
+          chmod +x "runtime-${{ matrix.appimage_arch }}"
+
+          APPIMAGE_OUT="release-artifacts/Opossum_Ride_Adventure_${{ matrix.canonical_appimage_arch }}.AppImage"
+          ARCH="${{ matrix.appimage_arch }}" ./appimagetool.AppImage \
+            --appimage-extract-and-run \
+            --runtime-file "runtime-${{ matrix.appimage_arch }}" \
+            "${APPDIR}" \
+            "${APPIMAGE_OUT}"
+          chmod +x "${APPIMAGE_OUT}"
+          file "${APPIMAGE_OUT}"
+          test -s "${APPIMAGE_OUT}"
+
+          (cd release-artifacts && sha256sum *.deb *.AppImage > "SHA256SUMS_${{ matrix.deb_arch }}.txt")
+          cat "release-artifacts/SHA256SUMS_${{ matrix.deb_arch }}.txt"
+
+      - name: Upload Verified Linux .deb & AppImage Artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: opossum-linux-${{ matrix.deb_arch }}-deb-appimage
+          path: release-artifacts/*
+          if-no-files-found: error

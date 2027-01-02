@@ -8,3 +8,6 @@ Dump/
 Good_Code_Memory_Box/
 .integrity.json
 .watermark
+dist-offline/
+dos/build/
+linux/build/

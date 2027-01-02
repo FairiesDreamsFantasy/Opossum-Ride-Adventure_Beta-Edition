@@ -8,8 +8,12 @@
     "start": "node server.ts",
     "build": "vite build && node sync-build-assets.js",
     "build:bundles": "node scripts/build-beta-bundles.mjs",
+    "build:offline": "NODE_ENV=production vite build --config vite.offline.config.ts",
+    "export:dos-data": "tsx scripts/export-dos-data.ts",
+    "build:linux-native": "make -C linux all",
+    "test:offline-8": "tsx scripts/verify-offline-8-tests.ts",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist dist-offline server.js",
     "lint": "tsc --noEmit"
   },
   "dependencies": {

@@ -827,3 +827,14 @@ All 19 crafted opossums are fully synchronized across 38 design property lookup 
 - **Integrity**: Rewrote `62` external deep imports across `20` files; registered all `25` folders in `scripts/server-sentinel.js` to block orphan resurrection on wake-up; zero duplicate stems, zero cycles, zero TS errors.
 
 
+
+
+## 60. Multi-Platform Offline Distribution System (`v0.1.2 Beta`, `main` Branch)
+- **Ported & Adapted from Stable Edition**: `vite.offline.config.ts`, `dos/`, `linux/`, `scripts/export-dos-data.ts`, `scripts/verify-offline-8-tests.ts`, `.github/workflows/actions.lock` (`v0.0.3`), `.github/README.md`, `.github/workflows/README.md`, upgraded `typecheck-and-build.yml` & `build-and-deploy.yml`, and all 6 `distro-*.yml` workflows (`distro-offline-web.yml`, `distro-chromeos.yml`, `distro-linux-appimage-deb.yml`, `distro-debian-and-mint-iso.yml`, `distro-freedos-iso.yml`, `distro-everdrive.yml`).
+- **Beta Edition Adaptations**:
+  - Branch triggers on all 6 `distro-*.yml` workflows updated to `main`, `Beta`, `Stable` (+ `workflow_dispatch`).
+  - Version fallbacks and native FreeDOS/Linux version constants aligned to `0.1.2-beta` (`VERSION.txt`: `0.1.2 Beta`).
+  - `vite.offline.config.ts` forces `__OPOSSUM_AD_FREE_BUILD__ = true` so `Landing_Page` omits `#Navigation` and `#Footer_Links` offline while retaining them in server `dist/`.
+  - `package.json` adds `build:offline`, `export:dos-data`, `build:linux-native`, and `test:offline-8` while preserving `build:bundles` and all existing dependencies.
+  - `.gitignore` excludes generated `dist-offline/`, `dos/build/`, and `linux/build/`.
+- **Live Verification**: `export:dos-data` (`8` riders, `24` opossums, `107` arenas), `build:offline` (classic IIFE `dist-offline/`), `make -C dos host-test`, `make -C linux all` + `--verify`, `test:offline-8` (`8/8 PASSED`), and `actions.lock` coverage (`8/8` workflows).

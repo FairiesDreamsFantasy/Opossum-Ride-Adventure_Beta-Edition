@@ -18,15 +18,15 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Source Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Setup Node.js 22
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
-          cache: 'npm'
+          package-manager-cache: false
 
       - name: Install Dependencies
         run: npm ci || npm install
@@ -64,7 +64,7 @@ jobs:
           "
 
       - name: Commit and Push Compiled Beta Production Build & ZIP Bundles
-        uses: stefanzweifel/git-auto-commit-action@v5
+        uses: stefanzweifel/git-auto-commit-action@v7.3.1
         with:
           commit_message: "Automated Beta Build: Compile Beta/ bundle and ad-free ZIP downloads"
           branch: ${{ github.ref_name }}

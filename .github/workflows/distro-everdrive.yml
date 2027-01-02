@@ -1,0 +1,114 @@
+name: Distro — Official EverDrive & Open Homebrew Cartridge Package
+
+on:
+  push:
+    branches:
+      - main
+      - Beta
+      - Stable
+  pull_request:
+    branches:
+      - main
+      - Beta
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-everdrive-package:
+    name: Build & Verify Official EverDrive Cartridge SDK & Data Bundle
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install Dependencies (Lockfile-Safe) & Run Strict TypeCheck
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
+          npx tsc --noEmit
+
+      - name: Export Canonical C Registry Tables for Console/Cartridge Toolchains
+        run: npm run export:dos-data
+
+      - name: Build Offline Distro & Run Non-Negotiable 8-Test Suite (Incl. 8th Copyleft Test)
+        env:
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "everdrive"
+        run: |
+          npm run build:offline
+          npm run test:offline-8
+
+      - name: Ensure C Compiler & Zip Available
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc make zip
+
+      - name: Compile Host Self-Test of Shared C Core Engine
+        run: make -C dos host-test
+
+      - name: Assemble EverDrive & Custom Flash Cartridge Distribution Bundle
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.2-beta')"
+          STAGE="everdrive-stage/Opossum_Ride_Adventure_EverDrive"
+          mkdir -p "${STAGE}/c_core" "${STAGE}/web_offline"
+
+          cp dos/src/ora_main.c dos/src/ora_data.h dos/Makefile "${STAGE}/c_core/"
+          cp -r dist-offline/* "${STAGE}/web_offline/"
+          cp LICENSE "${STAGE}/LICENSE"
+
+          cat > "${STAGE}/EVERDRIVE_MANIFEST.json" << EOF
+          {
+            "title": "Opossum Ride Adventure",
+            "version": "${VERSION}",
+            "license": "GPL-3.0-or-later",
+            "drmFree": true,
+            "supportedFlashCarts": [
+              "Krikzz EverDrive 64 (v2.5 / v3 / X7)",
+              "Mega EverDrive (X3 / X5 / X7 / PRO)",
+              "FXPak Pro / SD2SNES",
+              "EverDrive N8 / Pro",
+              "Custom x86 CF/SD-to-IDE Open Flash Cartridges"
+            ],
+            "playAreaContract": {
+              "gameHeaderOmitted": true,
+              "menuBarHiddenByDefault": true,
+              "menuBarToggleShortcut": "Alt+Shift+F",
+              "returnToLandingPosition": "far-left",
+              "visualHudDefaultOn": true,
+              "statusFeedOmitted": true,
+              "pureGraphicsScreenshot": true,
+              "hudInfoScreenshotOption": "Take Screenshot with Visual HUD Info",
+              "internalTtsToggle": "Shift-Z-Z",
+              "speechStopKey": "Ctrl",
+              "externalScreenReaderToggleUntouched": "Insert+S",
+              "cleanOsExitKey": "Ctrl+W"
+            }
+          }
+          EOF
+
+          node -e "JSON.parse(require('fs').readFileSync('${STAGE}/EVERDRIVE_MANIFEST.json', 'utf8')); console.log('EVERDRIVE_MANIFEST.json valid JSON');"
+
+          mkdir -p release-artifacts
+          (cd everdrive-stage && zip -r "../release-artifacts/Opossum_Ride_Adventure_EverDrive.zip" "Opossum_Ride_Adventure_EverDrive")
+          (cd release-artifacts && sha256sum * > SHA256SUMS_EVERDRIVE.txt)
+          cat release-artifacts/SHA256SUMS_EVERDRIVE.txt
+
+      - name: Upload Verified EverDrive Cartridge Distribution Bundle
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: opossum-everdrive-cartridge-bundle
+          path: release-artifacts/*
+          if-no-files-found: error

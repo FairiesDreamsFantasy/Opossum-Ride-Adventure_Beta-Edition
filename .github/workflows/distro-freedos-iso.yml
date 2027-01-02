@@ -1,0 +1,158 @@
+name: Distro — Official FreeDOS Live ISO, Floppy & Native EXE (ORA.EXE)
+
+on:
+  push:
+    branches:
+      - main
+      - Beta
+      - Stable
+  pull_request:
+    branches:
+      - main
+      - Beta
+      - Stable
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-freedos-distro:
+    name: Build & Verify Official FreeDOS Edition (ORA.EXE + Live ISO + Floppy)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Source Code
+        uses: actions/checkout@v7.0.1
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+
+      - name: Install Dependencies (Lockfile-Safe) & Export Canonical C Data Header
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci || npm install
+          else
+            npm install
+          fi
+          npx tsc --noEmit
+          npm run export:dos-data
+
+      - name: Build Offline Distro & Run Non-Negotiable 8-Test Scientific Suite
+        env:
+          VITE_OFFLINE_DISTRO: "true"
+          VITE_DISTRO_TARGET: "freedos"
+        run: |
+          npm run build:offline
+          npm run test:offline-8
+
+      - name: Install DJGPP Build Dependencies & ISO/Floppy Tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gcc make bzip2 zip file xorriso mtools dosfstools curl xz-utils
+
+      - name: Compile & Self-Test Native C FreeDOS Engine (Host CI Verification)
+        run: make -C dos host-test
+
+      - name: Install DJGPP Cross-Compiler Toolchain
+        run: |
+          set -euo pipefail
+          curl -fSL "https://github.com/andrewwutw/build-djgpp/releases/download/v3.4/djgpp-linux64-gcc1220.tar.bz2" -o djgpp.tar.bz2
+          sudo mkdir -p /opt/djgpp
+          sudo tar -xjf djgpp.tar.bz2 -C /opt/djgpp --strip-components=1
+          ls -la /opt/djgpp/bin
+          echo "/opt/djgpp/bin" >> "$GITHUB_PATH"
+
+      - name: Cross-Compile Authentic 32-Bit DPMI FreeDOS Executables (ORA.EXE + LFN)
+        run: |
+          set -euo pipefail
+          DJGPP_CC="$(find /opt/djgpp/bin -maxdepth 1 \( -type f -o -type l \) -name '*msdosdjgpp-gcc' | head -n 1)"
+          if [ -z "${DJGPP_CC}" ]; then
+            echo "ERROR: DJGPP cross-compiler binary not found in /opt/djgpp/bin" >&2
+            exit 1
+          fi
+          echo "Using DJGPP cross-compiler: ${DJGPP_CC}"
+          make -C dos djgpp CC_DJGPP="${DJGPP_CC}"
+          file dos/build/freedos/ORA.EXE
+          test -s dos/build/freedos/ORA.EXE
+          test -s dos/build/freedos/Opossum_Ride_Adventure.exe
+          ls -lh dos/build/freedos/ORA.EXE dos/build/freedos/Opossum_Ride_Adventure.exe
+
+      - name: Assemble FreeDOS Live Disc Tree, 1.44 MB Floppy Image & FDNPKG Archive
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION.txt 2>/dev/null || echo '0.1.2-beta')"
+          DOS_STAGE="freedos-stage"
+          mkdir -p "${DOS_STAGE}/OPOSSUM" "${DOS_STAGE}/APPINFO" "${DOS_STAGE}/BOOT"
+
+          cp dos/build/freedos/ORA.EXE "${DOS_STAGE}/OPOSSUM/ORA.EXE"
+          cp dos/build/freedos/Opossum_Ride_Adventure.exe "${DOS_STAGE}/OPOSSUM/Opossum_Ride_Adventure.exe"
+          cp LICENSE "${DOS_STAGE}/OPOSSUM/LICENSE.TXT"
+
+          cat > "${DOS_STAGE}/FDAUTO.BAT" << 'EOF'
+          @ECHO OFF
+          REM Opossum Ride Adventure — Official FreeDOS Live & Installed Startup Script
+          REM Loads Long File Names (DOSLFN), Large RAM (HIMEMX/CWSDPMI), and Sound Blaster (SBEMU)
+          IF EXIST C:\FDOS\BIN\DOSLFN.COM C:\FDOS\BIN\DOSLFN.COM
+          IF EXIST C:\FDOS\BIN\SBEMU.EXE C:\FDOS\BIN\SBEMU.EXE /OPL3
+          IF EXIST C:\FDOS\BIN\CWSDPMI.EXE C:\FDOS\BIN\CWSDPMI.EXE -p
+          CD \OPOSSUM
+          IF EXIST Opossum_Ride_Adventure.exe Opossum_Ride_Adventure.exe
+          IF NOT EXIST Opossum_Ride_Adventure.exe ORA.EXE
+          EOF
+
+          cat > "${DOS_STAGE}/APPINFO/OPOSSUM.LSM" << EOF
+          Begin3
+          Title:          Opossum Ride Adventure
+          Version:        ${VERSION}
+          Entered-date:   2026-12-30
+          Description:    Accessible DRM-Free Opossum Ride Adventure for FreeDOS (8.3 ORA.EXE & LFN)
+          Keywords:       game, arcade, accessibility, tts, screen-reader, opossum
+          Author:         Fairies Dreams & Fantasy
+          Maintained-by:  info@fairiesdreamsfantasy.com
+          Primary-site:   https://github.com/Fairies-Dreams-and-Fantasy
+          Copying-policy: GNU General Public License, Version 3 or later
+          End
+          EOF
+
+          mkdir -p release-artifacts
+
+          # 1. Build 1.44 MB 3.5" Floppy Disk Image (FAT12)
+          FLOPPY_IMG="release-artifacts/Opossum_Ride_Adventure_FreeDOS_1440K.img"
+          mkfs.fat -C -F 12 "${FLOPPY_IMG}" 1440
+          mmd -i "${FLOPPY_IMG}" ::/OPOSSUM
+          mcopy -i "${FLOPPY_IMG}" "${DOS_STAGE}/OPOSSUM/ORA.EXE" ::/OPOSSUM/ORA.EXE
+          mcopy -i "${FLOPPY_IMG}" "${DOS_STAGE}/FDAUTO.BAT" ::/FDAUTO.BAT
+          mcopy -i "${FLOPPY_IMG}" "${DOS_STAGE}/OPOSSUM/LICENSE.TXT" ::/LICENSE.TXT
+          mdir -i "${FLOPPY_IMG}" ::/OPOSSUM
+
+          # Embed 1.44 MB floppy image for El Torito floppy-emulation disc image
+          cp "${FLOPPY_IMG}" "${DOS_STAGE}/BOOT/ORA1440.IMG"
+
+          # 2. Build FDNPKG-Compatible ZIP Package
+          (cd "${DOS_STAGE}" && zip -r "../release-artifacts/Opossum_Ride_Adventure_FreeDOS.zip" OPOSSUM APPINFO FDAUTO.BAT)
+
+          # 3. Build FreeDOS Live CD/DVD/BD ISO-9660 Image (El Torito floppy emulation + Joliet LFN + 8.3 fallback)
+          ISO_OUT="release-artifacts/Opossum_Ride_Adventure_FreeDOS.iso"
+          xorriso -as mkisofs \
+            -iso-level 3 \
+            -volid "ORA_FREEDOS" \
+            -joliet -rock \
+            -b BOOT/ORA1440.IMG \
+            -c BOOT/BOOT.CAT \
+            -output "${ISO_OUT}" \
+            "${DOS_STAGE}"
+
+          test -s "${ISO_OUT}"
+          xorriso -indev "${ISO_OUT}" -find / -maxdepth 3
+          (cd release-artifacts && sha256sum * > SHA256SUMS_FREEDOS.txt)
+          cat release-artifacts/SHA256SUMS_FREEDOS.txt
+
+      - name: Upload Verified Official FreeDOS Artifacts
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: opossum-freedos-iso-floppy-exe
+          path: release-artifacts/*
+          if-no-files-found: error
